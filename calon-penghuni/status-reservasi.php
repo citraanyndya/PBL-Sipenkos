@@ -1,147 +1,117 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Status Reservasi &amp; Pembayaran - SIPENKOS</title>
+<?php
+$base = '../';
+require_once __DIR__ . '/../includes/auth.php';
+wajib_role('penghuni');
+require_once __DIR__ . '/../includes/koneksi.php';
+require_once __DIR__ . '/../includes/fe.php';
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+$u = (int) $_SESSION['user_id'];
+$id = input_int($_GET, 'id');
+$sql = "SELECT p.*, k.nomor_kamar, k.kelas_kamar, k.foto_kamar, " . sql_selesai('p') . " AS tgl_selesai FROM pemesanan p JOIN kamar k ON k.id_kamar = p.id_kamar WHERE p.id_penghuni = :u";
+if ($id) {
+    $st = $pdo->prepare($sql . ' AND p.id_pemesanan = :id');
+    $st->execute(['u' => $u, 'id' => $id]);
+} else {
+    $st = $pdo->prepare($sql . ' ORDER BY p.id_pemesanan DESC LIMIT 1');
+    $st->execute(['u' => $u]);
+}
+$p = $st->fetch();
+fe_awal_calon($pdo, 'Status Reservasi', ['status-reservasi'], 'kamar');
+if (!$p): ?>
+<main class="section-halaman"><div class="container">
+  <?php fe_flash(); ?>
+  <div class="section-header"><h1 class="judul-section">Status Reservasi &amp; Pembayaran</h1><p class="deskripsi">Kamu belum memiliki reservasi.</p></div>
+  <a href="daftar-kamar.php" class="btn btn-primary">Lihat Daftar Kamar</a>
+</div></main>
+<?php fe_akhir_calon(); exit; endif;
 
-  <link rel="stylesheet" href="../assets/css/calon-penghuni/style.css">
-  <link rel="stylesheet" href="../assets/css/calon-penghuni/status-reservasi.css">
-</head>
-<body>
-  <header class="navbar">
-    <div class="container navbar-container">
-      <a href="beranda.php" class="logo">
-        <span class="logo-judul">SIPENKOS</span>
-        <span class="logo-divider">|</span>
-        <span class="logo-pendukung">Kos Bu Nining</span>
-      </a>
+$pb = $pdo->prepare("SELECT * FROM pembayaran WHERE id_pemesanan = :id ORDER BY id_pembayaran");
+$pb->execute(['id' => $p['id_pemesanan']]);
+$bayar = $pb->fetchAll();
+$terakhir = $bayar ? end($bayar) : null;
+$menunggu = $terakhir && $terakhir['status_bayar'] === 'menunggu';
+$st = $p['status_pesanan'];
+$aktifSewa = fe_penghuni_aktif($pdo);
 
-      <div class="nav-actions-wrapper">
-        <div class="nav-actions" id="guestActions">
-          <a href="registrasi.php" class="btn btn-outline">Daftar</a>
-          <a href="login.php" class="btn btn-primary">Masuk</a>
-        </div>
-
-        <div class="user-profile" id="userProfile" style="display: none;">
-          <button type="button" class="btn-icon-notif" title="Notifikasi" aria-label="Notifikasi">
-            🔔<span class="badge-dot"></span>
-          </button>
-          <div class="user-info">
-            <div class="user-avatar" id="headerAvatar"></div>
-            <span class="user-name" id="headerName"></span>
-          </div>
-        </div>
-      </div>
+// Banner & langkah sesuai keadaan (alur sama dengan desain tim: menunggu / diterima / ditolak)
+if ($st === 'diterima') {
+    $b = ['diterima', '✓', 'Diterima', 'Reservasi dan pembayaran kamu sudah dikonfirmasi. Kamar ' . $p['nomor_kamar'] . ' siap ditempati mulai ' . tgl_indo($p['tgl_mulai']) . '.',
+          $aktifSewa ? ['Masuk ke Dashboard Penghuni', '../penghuni/dashboard.php'] : null];
+    $langkah = ['completed', '✓', 'Verifikasi Selesai'];
+} elseif ($st === 'ditolak' || $st === 'kedaluwarsa') {
+    $alasan = $terakhir['alasan_penolakan'] ?? '';
+    $b = ['ditolak', '✕', $st === 'ditolak' ? 'Ditolak' : 'Kedaluwarsa',
+          $st === 'ditolak' ? ('Reservasi ditolak' . ($alasan ? ': ' . $alasan : '.')) : 'Batas waktu pembayaran terlewat sehingga kamar dilepas. Silakan reservasi ulang.', ['Reservasi Ulang', 'daftar-kamar.php']];
+    $langkah = ['gagal', '✕', $st === 'ditolak' ? 'Verifikasi Ditolak' : 'Kedaluwarsa'];
+} elseif ($menunggu) {
+    $b = ['menunggu', '◷', 'Menunggu Verifikasi', 'Pemilik kos sedang memeriksa data dan bukti pembayaran kamu. Hasilnya dikirim lewat notifikasi.', ['Lihat Bukti Pembayaran', '#bukti']];
+    $langkah = ['active', '3', 'Menunggu Verifikasi'];
+} elseif ($terakhir && $terakhir['status_bayar'] === 'ditolak') {
+    $b = ['ditolak', '✕', 'Pembayaran Ditolak', 'Bukti pembayaran ditolak: ' . ($terakhir['alasan_penolakan'] ?: 'tidak dapat diverifikasi') . '. Kamar masih ditahan sampai ' . tgl_indo($p['batas_hold'], true) . ', unggah ulang bukti.', ['Unggah Ulang Bukti', 'pembayaran.php?id=' . $p['id_pemesanan']]];
+    $langkah = ['active', '3', 'Menunggu Bukti Baru'];
+} else {
+    $b = ['menunggu', '◷', 'Menunggu Pembayaran', 'Kamar ditahan sampai ' . tgl_indo($p['batas_hold'], true) . '. Selesaikan pembayaran agar reservasi diproses.', ['Bayar Sekarang', 'pembayaran.php?id=' . $p['id_pemesanan']]];
+    $langkah = ['', '3', 'Menunggu Verifikasi'];
+}
+$stepBayar = $bayar || $st === 'diterima' ? 'completed' : 'active';
+$stepBayarNo = $stepBayar === 'completed' ? '✓' : '2';
+?>
+<main class="section-halaman">
+  <div class="container">
+    <?php fe_flash(); ?>
+    <a href="beranda.php" class="back-link">← Kembali ke Beranda</a>
+    <div class="section-header">
+      <h1 class="judul-section">Status Reservasi &amp; Pembayaran</h1>
+      <p class="deskripsi">Pantau proses reservasi dan pembayaran kamu</p>
     </div>
-  </header>
-
-  <main class="section-halaman">
-    <div class="container">
-      <a href="pembayaran.php" class="back-link">
-        ← Kembali ke Pembayaran
-      </a>
-
-      <div class="section-header">
-        <h1 class="judul-section">Status Reservasi &amp; Pembayaran</h1>
-        <p class="deskripsi">Pantau proses reservasi dan pembayaran kamu</p>
-      </div>
-
-      <div class="alur-card" aria-label="Tahapan reservasi">
-        <div class="alur-sewa completed">
-          <span class="nomor">✓</span>
-          <span class="alur-label">Formulir Reservasi</span>
+    <div class="alur-card" aria-label="Tahapan reservasi">
+      <div class="alur-sewa completed"><span class="nomor">✓</span><span class="alur-label">Formulir Reservasi</span></div><span class="step-arrow">→</span>
+      <div class="alur-sewa <?= $stepBayar ?>"><span class="nomor"><?= $stepBayarNo ?></span><span class="alur-label">Pembayaran</span></div><span class="step-arrow">→</span>
+      <div class="alur-sewa <?= $langkah[0] ?>"><span class="nomor"><?= e($langkah[1]) ?></span><span class="alur-label"><?= e($langkah[2]) ?></span></div>
+    </div>
+    <section class="status-banner status-banner--<?= $b[0] === 'ditolak' ? 'ditolak' : $b[0] ?>" aria-live="polite">
+      <span class="status-ikon" aria-hidden="true"><?= $b[1] ?></span>
+      <div class="status-isi"><span class="status-pill"><?= e($b[2]) ?></span><p><?= e($b[3]) ?></p></div>
+      <?php if ($b[4]): ?>
+        <?php if ($b[4][1] === '#bukti'): ?><button type="button" class="btn btn-outline" id="btnLihatBukti"><?= e($b[4][0]) ?></button>
+        <?php else: ?><a href="<?= e($b[4][1]) ?>" class="btn btn-outline"><?= e($b[4][0]) ?></a><?php endif; ?>
+      <?php endif; ?>
+    </section>
+    <div class="grid-dua-kolom grid-dua-kolom--sama">
+      <section class="card-box">
+        <h2 class="judul-box">Ringkasan Reservasi</h2>
+        <div class="foto-kamar"><img src="<?= e(fe_foto_kamar($p['foto_kamar'], $p['kelas_kamar'])) ?>" alt="Foto kamar"></div>
+        <div class="rincian-list">
+          <div class="rincian-item"><span>Kamar</span><span><?= e($p['kelas_kamar']) ?> · No. <?= e($p['nomor_kamar']) ?></span></div>
+          <div class="rincian-item"><span>Durasi</span><span><?= (int) $p['durasi_bulan'] ?> bulan</span></div>
+          <div class="rincian-item"><span>Mulai</span><span><?= e(tgl_indo($p['tgl_mulai'])) ?></span></div>
+          <div class="rincian-item"><span>Berakhir</span><span><?= e(tgl_indo($p['tgl_selesai'])) ?></span></div>
         </div>
-        <span class="step-arrow">→</span>
-        <div class="alur-sewa completed">
-          <span class="nomor">✓</span>
-          <span class="alur-label">Pembayaran</span>
-        </div>
-        <span class="step-arrow">→</span>
-        <div class="alur-sewa active" id="langkahVerifikasi">
-          <span class="nomor" id="langkahNomor">3</span>
-          <span class="alur-label" id="langkahLabel">Menunggu Verifikasi</span>
-        </div>
-      </div>
-
-      <section class="status-banner status-banner--menunggu" id="statusBanner" aria-live="polite">
-        <span class="status-ikon" id="statusIkon" aria-hidden="true">◷</span>
-        <div class="status-isi">
-          <span class="status-pill" id="statusPill">Menunggu Verifikasi</span>
-          <p id="statusPesan"></p>
-        </div>
-        <a href="#" class="btn btn-outline" id="statusAksi"></a>
+        <div class="total-box"><span><?= $st === 'diterima' ? 'Dibayar' : 'Total Tagihan' ?></span><strong><?= e(rupiah($p['total_tagihan'])) ?></strong></div>
       </section>
-
-      <!-- SIMULASI VERIFIKASI (KHUSUS DEVELOPMENT) -->
-<section class="simulasi-verifikasi" id="simulasiVerifikasi" hidden>
-    <div class="simulasi-header">
-        <h3>Simulasi Verifikasi Pemilik Kos</h3>
-        <p>
-            Pilih hasil pemeriksaan untuk menguji alur reservasi.
-            Bagian ini hanya digunakan selama pengembangan.
-        </p>
+      <section class="card-box">
+        <h2 class="judul-box">Alur Reservasi</h2>
+        <ol class="timeline">
+          <li class="timeline-item selesai"><span class="timeline-marker">✓</span><div class="timeline-konten"><strong>Reservasi dikirim</strong><p><?= e(tgl_indo($p['tgl_pemesanan'], true)) ?></p></div></li>
+          <?php if (!$bayar): ?>
+            <li class="timeline-item <?= in_array($st, ['ditolak', 'kedaluwarsa'], true) ? 'ditolak' : 'aktif' ?>"><span class="timeline-marker">◷</span><div class="timeline-konten"><strong>Menunggu bukti pembayaran</strong><p><?= $p['batas_hold'] ? 'Batas ' . e(tgl_indo($p['batas_hold'], true)) : '-' ?></p></div></li>
+          <?php endif; ?>
+          <?php foreach ($bayar as $x): $ok = $x['status_bayar']; ?>
+            <li class="timeline-item <?= $ok === 'ditolak' ? 'ditolak' : 'selesai' ?>"><span class="timeline-marker"><?= $ok === 'ditolak' ? '✕' : '✓' ?></span><div class="timeline-konten"><strong>Bukti pembayaran diunggah</strong><p><?= e(tgl_indo($x['tgl_bayar'], true)) ?><?= $ok === 'ditolak' ? ' · ditolak' : ($ok === 'diterima' ? ' · terverifikasi' : '') ?></p><?php if ($ok === 'ditolak' && $x['alasan_penolakan']): ?><p class="timeline-catatan"><?= e($x['alasan_penolakan']) ?></p><?php endif; ?></div></li>
+          <?php endforeach; ?>
+          <li class="timeline-item <?= $menunggu ? 'aktif' : ($st === 'diterima' ? 'selesai' : 'menunggu') ?>"><span class="timeline-marker"><?= $st === 'diterima' ? '✓' : ($menunggu ? '◷' : '●') ?></span><div class="timeline-konten"><strong>Verifikasi pemilik kos</strong><p><?= $menunggu ? 'Sedang diproses' : ($st === 'diterima' ? 'Selesai' : 'Menunggu langkah sebelumnya') ?></p></div></li>
+          <li class="timeline-item <?= $st === 'diterima' ? 'selesai' : (in_array($st, ['ditolak', 'kedaluwarsa'], true) ? 'ditolak' : 'menunggu') ?>"><span class="timeline-marker"><?= $st === 'diterima' ? '✓' : (in_array($st, ['ditolak', 'kedaluwarsa'], true) ? '✕' : '●') ?></span><div class="timeline-konten"><strong><?= $st === 'ditolak' ? 'Reservasi ditolak' : ($st === 'kedaluwarsa' ? 'Reservasi kedaluwarsa' : 'Reservasi diterima') ?></strong><p><?= $st === 'diterima' ? 'Kamar siap ditempati sesuai tanggal mulai sewa' : 'Menunggu langkah sebelumnya' ?></p></div></li>
+        </ol>
+      </section>
     </div>
-
-    <div class="simulasi-actions">
-        <button type="button" id="btnTerimaReservasi" class="btn-simulasi btn-terima">
-            ✓ Terima Reservasi
-        </button>
-
-        <button type="button" id="btnTolakReservasi" class="btn-simulasi btn-tolak">
-            ✕ Tolak Reservasi
-        </button>
-    </div>
-</section>
-
-      <div class="grid-dua-kolom grid-dua-kolom--sama">
-        <section class="card-box">
-          <h2 class="judul-box">Ringkasan Reservasi</h2>
-
-          <div class="foto-kamar">
-            <img id="fotoKamar" src="" alt="Foto kamar">
-          </div>
-
-          <div class="rincian-list" id="ringkasanList"></div>
-
-          <div class="total-box">
-            <span id="nominalLabel">Dibayar</span>
-            <strong id="nominalDibayar">Rp 0</strong>
-          </div>
-        </section>
-
-        <section class="card-box">
-          <h2 class="judul-box">Alur Reservasi</h2>
-          <ol class="timeline" id="timelineList"></ol>
-        </section>
-      </div>
-    </div>
-  </main>
-
-  <dialog class="dialog-bukti" id="dialogBukti">
-    <h2 class="judul-box">Bukti Pembayaran</h2>
-    <img class="dialog-bukti-gambar" id="buktiGambar" alt="Bukti pembayaran" hidden>
-    <p class="pesan-memuat" id="buktiPesan"></p>
-    <button type="button" class="btn btn-outline btn-full" id="tutupBukti">Tutup</button>
-  </dialog>
-
-  <footer class="footer">
-    <div class="logo-judul text-white">SIPENKOS</div>
-    <p class="footer-tagline">🛡️ Hunian terpercaya &amp; dikelola langsung oleh pemilik</p>
-    <p class="footer-location">Kos Bu Nining · Malang, Jawa Timur</p>
-    <div class="kontak">
-      <span>📍 Jl. Pisang Agung III No. 29</span>
-      <span>💬 WhatsApp 0854-4421-1076</span>
-      <span>⏰ Jam bertamu 07.00 - 22.00 WIB</span>
-    </div>
-    <div class="copyright">© 2026 SIPENKOS - Kos Bu Nining Malang</div>
-  </footer>
-
-  <script src="../assets/js/calon-penghuni/main.js"></script>
-  <script src="../assets/js/calon-penghuni/status-reservasi.js"></script>
-</body>
-</html>
+  </div>
+</main>
+<?php if ($terakhir): ?>
+<dialog class="dialog-bukti" id="dialogBukti">
+  <h2 class="judul-box">Bukti Pembayaran</h2>
+  <img class="dialog-bukti-gambar" src="<?= e(url_berkas('bukti', $terakhir['bukti_transfer'])) ?>" alt="Bukti pembayaran">
+  <p class="pesan-memuat">Diunggah <?= e(tgl_indo($terakhir['tgl_bayar'], true)) ?></p>
+  <button type="button" class="btn btn-outline btn-full" id="tutupBukti">Tutup</button>
+</dialog>
+<?php endif; ?>
+<?php fe_akhir_calon(['calon-penghuni/status-reservasi']); ?>
