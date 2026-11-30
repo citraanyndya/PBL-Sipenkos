@@ -3,7 +3,7 @@
 // Sesuaikan dengan PostgreSQL di komputermu (Laragon: port bawaan 5432, user postgres).
 $host = getenv('DB_HOST') ?: 'localhost';
 $port = getenv('DB_PORT') ?: '5432';
-$db   = getenv('DB_NAME') ?: 'demo kos bu nining';
+$db   = getenv('DB_NAME') ?: 'pblsipenkos';
 $user = getenv('DB_USER') ?: 'postgres';
 $pass = getenv('DB_PASS') ?: '';
 
