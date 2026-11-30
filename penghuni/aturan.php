@@ -1,81 +1,37 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Aturan - SIPENKOS</title>
+<?php
+$base = '../';
+require_once __DIR__ . '/../includes/auth.php';
+wajib_role('penghuni');
+require_once __DIR__ . '/../includes/koneksi.php';
+require_once __DIR__ . '/../includes/fe.php';
+fe_wajib_aktif($pdo);
 
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+// Dibaca dari database tiap halaman dibuka, jadi perubahan admin langsung tampil.
+$daftar = $pdo->query("SELECT nama_aturan, deskripsi_aturan FROM aturan_kos ORDER BY id_aturan")->fetchAll();
 
-    <link rel="stylesheet" href="../assets/css/penghuni/style.css" />
-    <link rel="stylesheet" href="../assets/css/penghuni/aturan.css" />
-</head>
-<body>
-    <div class="aturan-layout">
-    <aside class="sidebar" id="sidebar">
-
-      <nav class="sidebar-nav" aria-label="Navigasi utama">
-        <a class="nav-link" href="dashboard.php"><span class="nav-icon">▦</span>Dashboard</a>
-        <a class="nav-link" href="tagihan.php"><span class="nav-icon">▤</span>Tagihan</a>
-        <a class="nav-link" href="riwayat-pembayaran.php"><span class="nav-icon">◴</span>Riwayat Pembayaran</a>
-        <a class="nav-link" href="perpanjangan-sewa.php"><span class="nav-icon">▣</span>Perpanjangan Sewa</a>
-        <a class="nav-link" href="laporan-kerusakan.php"><span class="nav-icon">⚒</span>Laporan Kerusakan</a>
-        <a class="nav-link active" href="aturan.php"><span class="nav-icon">⚑</span>Kebijakan &amp; Aturan Kos</a>
-      </nav>
-
-      <div class="sidebar-bottom">
-        <button class="logout-button" id="logoutButton" type="button"><span class="nav-icon">⇥</span>Keluar</button>
-      </div>
-    </aside>
-
-    <main class="main-area">
-      <header class="navbar">
-        <div class="container navbar-container">
-          <a href="dashboard.php" class="logo">
-            <span class="logo-judul">SIPENKOS</span>
-            <span class="logo-divider">|</span>
-            <span class="logo-pendukung">Kos Bu Nining</span>
-          </a>
-        </div>
-
-        <div class="user-profile" id="userProfile" style="display: none;">
-          <a class="btn-icon-notif" href="notifikasi.php" title="Notifikasi" aria-label="Notifikasi">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
-            <span class="badge-dot" id="notificationDot" hidden></span>
-          </a>
-          <span class="header-divider" aria-hidden="true"></span>
-          <div class="account">
-              <span class="user-avatar" id="headerAvatar"></span>
-              <span class="user-name" id="headerName"></span>
-          </div>
-        </div>
-      </header>
-
-      <section class="container">
-            <div class="section-header">
-                <h1 class="judul-section">Aturan Kos Bu Nining</h1>
-                <p class="deskripsi">Hunian kos yang tenang, aman, dan nyaman di Malang. Dikelola langsung dengan sepenuh hati oleh Bu Nining untuk mendukung kelancaran studi dan aktivitasmu.</p>
+fe_awal_penghuni($pdo, 'Aturan', ['aturan'], 'aturan');
+?>
+<div class="section-header">
+    <h1 class="judul-section">Aturan Kos Bu Nining</h1>
+    <p class="deskripsi">Hunian kos yang tenang, aman, dan nyaman di Malang. Dikelola langsung dengan sepenuh hati oleh Bu Nining untuk mendukung kelancaran studi dan aktivitasmu.</p>
+</div>
+<div class="card-box">
+    <div class="aturan-card-header">
+        <h2 class="judul-box">Tata Tertib Kos Bu Nining</h2>
+        <span class="catatan"><?= count($daftar) ?> aturan</span>
+    </div>
+    <div class="aturan-list">
+        <?php if (!$daftar): ?>
+            <p class="pesan-memuat">Belum ada aturan yang ditetapkan.</p>
+        <?php else: foreach ($daftar as $i => $a): ?>
+            <div class="aturan-item">
+                <span class="nomor"><?= $i + 1 ?></span>
+                <div class="aturan-content">
+                    <h3><?= e($a['nama_aturan']) ?></h3>
+                    <p><?= e($a['deskripsi_aturan']) ?></p>
+                </div>
             </div>
-
-            <div class="card-box">
-                <div class="aturan-card-header">
-                    <h2 class="judul-box">Tata Tertib Kos Bu Nining</h2>
-                    <span class="catatan" id="jumlahAturan">0 aturan</span>
-                </div>
-
-                <div class="aturan-list" id="aturanList">
-                    <p class="pesan-memuat">Memuat aturan kos...</p>
-                </div>
-              </div>
-          </section>
-        </main>
-      </div>
-    <div class="sidebar-overlay" id="sidebarOverlay"></div>
-    <div class="toast-message" id="toastMessage" role="status" aria-live="polite"></div>
-    
-    <script src="../assets/js/penghuni/common.js"></script>
-    <script src="../assets/js/calon-penghuni/aturan.js"></script>
-</body>
-</html>
+        <?php endforeach; endif; ?>
+    </div>
+</div>
+<?php fe_akhir_penghuni(); ?>
