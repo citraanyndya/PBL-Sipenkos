@@ -29,6 +29,7 @@ require_once __DIR__ . '/../../includes/header.php';
     <form method="post" action="proses_edit.php" enctype="multipart/form-data" class="form-grid">
         <?= csrf_field() ?>
         <input type="hidden" name="id" value="<?= (int) $kamar['id_kamar'] ?>">
+        <?= a_field_cabang(a_cabang_kamar($kamar['nomor_kamar'], $kamar['id_cabang'] ?? null)) ?>
         <div class="field"><label class="field-label" for="nomor_kamar">Nomor Kamar</label>
             <input class="input" type="text" id="nomor_kamar" name="nomor_kamar" maxlength="10" value="<?= e($kamar['nomor_kamar']) ?>" required></div>
         <div class="field"><label class="field-label" for="kelas_kamar">Tipe Kamar</label>

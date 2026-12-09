@@ -1,6 +1,43 @@
-/* Penghubung admin tim <-> backend: dialog konfirmasi untuk form berisiko + cegah kirim ganda. CSP: tanpa inline script. */
+/* Penghubung admin tim <-> backend:
+   1. Dialog konfirmasi untuk form berisiko + cegah kirim ganda
+   2. Auto-submit filter dropdown cabang kos (tanpa inline JS, patuh CSP)
+   3. Pembatasan tombol "Tagih" maksimal 1x klik per hari per tagihan (anti-spam notifikasi)
+   4. Simulasi UI Verifikasi Data Pribadi (KTP) terpisah dari Verifikasi Pembayaran
+*/
 (function () {
     'use strict';
+
+    function hariIniIso() {
+        var d = new Date();
+        var m = ('0' + (d.getMonth() + 1)).slice(-2);
+        var t = ('0' + d.getDate()).slice(-2);
+        return d.getFullYear() + '-' + m + '-' + t;
+    }
+
+    function bacaJson(kunci, bawaan) {
+        try {
+            var v = localStorage.getItem('sipenkos:' + kunci);
+            return v ? JSON.parse(v) : bawaan;
+        } catch (err) {
+            return bawaan;
+        }
+    }
+
+    function simpanJson(kunci, nilai) {
+        try {
+            localStorage.setItem('sipenkos:' + kunci, JSON.stringify(nilai));
+        } catch (err) { /* abaikan mode privat */ }
+    }
+
+    // 1. Auto-submit dropdown filter cabang ([data-auto-submit])
+    document.addEventListener('change', function (e) {
+        var el = e.target;
+        if (el && el.matches('[data-auto-submit]') && el.form) {
+            el.form.submit();
+        }
+    });
+
+    // 2. Dialog konfirmasi form hapus & form konfirmasi
     document.addEventListener('submit', function (e) {
         var form = e.target;
         if (form.dataset.dikonfirmasi === '1') { return; }
@@ -15,7 +52,7 @@
         }
         var opsi = hapus
             ? { title: 'Hapus data?', text: 'Yakin ingin menghapus "' + nama + '"? Tindakan ini tidak dapat dibatalkan.', tone: 'danger', okLabel: 'Ya, Hapus' }
-            : { title: 'Konfirmasi', text: form.dataset.konfirmasi || 'Yakin melanjutkan?', tone: form.dataset.tone || 'primary', okLabel: form.dataset.ok || 'Ya, Lanjutkan' };
+            : { title: form.dataset.judulKonfirmasi || 'Konfirmasi', text: form.dataset.konfirmasi || 'Yakin melanjutkan?', tone: form.dataset.tone || 'primary', okLabel: form.dataset.ok || 'Ya, Lanjutkan' };
         if (window.App && window.App.confirm) {
             window.App.confirm(opsi).then(function (ya) {
                 if (!ya) { return; }
@@ -28,8 +65,8 @@
         }
     });
 
-    // Cegah klik ganda pada form biasa
-    document.querySelectorAll('form').forEach(function (f) {
+    // Cegah klik ganda pada form server-side biasa
+    document.querySelectorAll('form:not([data-ktp-form])').forEach(function (f) {
         f.addEventListener('submit', function (ev) {
             if (ev.defaultPrevented) { return; }
             window.setTimeout(function () {
@@ -37,4 +74,132 @@
             }, 0);
         });
     });
+
+    // 3. Pembatasan Tombol "Tagih" maksimal 1 kali per hari (Cegah Spam Notifikasi)
+    function kunciTombolTagih(btn) {
+        btn.disabled = true;
+        btn.classList.add('is-locked');
+        btn.textContent = 'Ditagih Hari Ini';
+        btn.title = 'Pengingat tagihan sudah dikirim hari ini. Baru dapat diklik kembali besok.';
+    }
+
+    function initTombolTagih() {
+        var logTagih = bacaJson('tagih_harian', {});
+        var hariIni = hariIniIso();
+        document.querySelectorAll('[data-tagih-btn]').forEach(function (btn) {
+            var id = btn.getAttribute('data-tagih-id');
+            var sudahServer = btn.getAttribute('data-sudah-ditagih') === '1';
+            if (sudahServer || (id && logTagih[id] === hariIni)) {
+                kunciTombolTagih(btn);
+            }
+        });
+    }
+
+    document.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-tagih-btn]');
+        if (!btn || btn.disabled) { return; }
+        e.preventDefault();
+        var id = btn.getAttribute('data-tagih-id') || '';
+        var nama = btn.getAttribute('data-tagih-nama') || 'penghuni';
+        var sisa = btn.getAttribute('data-tagih-nominal') || '';
+        var hariIni = hariIniIso();
+        var logTagih = bacaJson('tagih_harian', {});
+        if (id && logTagih[id] === hariIni) {
+            kunciTombolTagih(btn);
+            return;
+        }
+        var pesan = 'Kirim notifikasi pengingat tagihan' + (sisa ? ' sebesar ' + sisa : '') + ' ke ' + nama + '? Tombol Tagih hanya bisa ditekan 1 kali sehari agar tidak memicu spam.';
+        var eksekusi = function (ya) {
+            if (!ya) { return; }
+            if (id) {
+                var terbaru = bacaJson('tagih_harian', {});
+                terbaru[id] = hariIni;
+                simpanJson('tagih_harian', terbaru);
+            }
+            kunciTombolTagih(btn);
+            if (window.App && window.App.toast) {
+                window.App.toast('Notifikasi tagihan dikirim ke ' + nama + '. Tombol dikunci hingga besok.');
+            }
+            // Jika nanti backend menambahkan form POST penagihan, otomatis submit formnya:
+            var formTagih = btn.closest('form[data-backend-tagih="1"]');
+            if (formTagih) { formTagih.submit(); }
+        };
+        if (window.App && window.App.confirm) {
+            window.App.confirm({ title: 'Kirim Pengingat Tagihan?', text: pesan, tone: 'primary', okLabel: 'Kirim Tagihan' }).then(eksekusi);
+        } else {
+            eksekusi(window.confirm(pesan));
+        }
+    });
+
+    // 4. Verifikasi Data Pribadi / KTP (terpisah dari Verifikasi Bukti Pembayaran)
+    function renderBadgeKtp(el, data) {
+        if (!el || !data) { return; }
+        var valid = data.status === 'valid';
+        var kelas = valid ? 'badge-success' : 'badge-danger';
+        var teks = valid ? 'KTP Valid' : 'KTP Ditolak (Perlu Perbaikan)';
+        el.innerHTML = '<span class="badge ' + kelas + '"><span class="badge-dot"></span><span class="badge-label">' + teks + '</span></span>';
+    }
+
+    function initStatusKtp() {
+        var petaKtp = bacaJson('status_ktp', {});
+        document.querySelectorAll('[data-ktp-slot]').forEach(function (slot) {
+            var idPenghuni = slot.getAttribute('data-ktp-slot');
+            if (idPenghuni && petaKtp[idPenghuni]) {
+                renderBadgeKtp(slot, petaKtp[idPenghuni]);
+            }
+        });
+        var catatanBox = document.querySelector('[data-ktp-alasan-box]');
+        if (catatanBox) {
+            var idP = catatanBox.getAttribute('data-ktp-alasan-box');
+            if (idP && petaKtp[idP] && petaKtp[idP].status === 'ditolak' && petaKtp[idP].alasan) {
+                catatanBox.hidden = false;
+                var teksAlasan = catatanBox.querySelector('[data-ktp-alasan-teks]');
+                if (teksAlasan) { teksAlasan.textContent = petaKtp[idP].alasan; }
+            }
+        }
+    }
+
+    document.addEventListener('submit', function (e) {
+        var form = e.target.closest('form[data-ktp-form]');
+        if (!form) { return; }
+        // Jika backend sudah memasang atribut action nyata (bukan "#"), biarkan server memproses
+        var actionAttr = form.getAttribute('action') || '#';
+        if (actionAttr !== '#' && actionAttr !== '') { return; }
+        e.preventDefault();
+        var idPenghuni = form.getAttribute('data-id-penghuni') || '';
+        var keputusan = form.getAttribute('data-ktp-keputusan') || 'valid';
+        var inputAlasan = form.querySelector('input[name="alasan_tolak_ktp"]');
+        var alasan = inputAlasan ? inputAlasan.value.trim() : '';
+        if (keputusan === 'ditolak' && !alasan) {
+            if (inputAlasan) { inputAlasan.focus(); }
+            return;
+        }
+        var petaKtp = bacaJson('status_ktp', {});
+        petaKtp[idPenghuni] = { status: keputusan, alasan: alasan, waktu: hariIniIso() };
+        simpanJson('status_ktp', petaKtp);
+
+        document.querySelectorAll('[data-ktp-slot="' + idPenghuni + '"]').forEach(function (slot) {
+            renderBadgeKtp(slot, petaKtp[idPenghuni]);
+        });
+        var catatanBox = document.querySelector('[data-ktp-alasan-box="' + idPenghuni + '"]');
+        if (catatanBox) {
+            if (keputusan === 'ditolak') {
+                catatanBox.hidden = false;
+                var t = catatanBox.querySelector('[data-ktp-alasan-teks]');
+                if (t) { t.textContent = alasan; }
+            } else {
+                catatanBox.hidden = true;
+            }
+        }
+        if (window.App && window.App.toast) {
+            if (keputusan === 'valid') {
+                window.App.toast('Data pribadi & KTP ditandai Valid untuk arsip pelaporan kelurahan.');
+            } else {
+                window.App.toast('KTP ditandai perlu perbaikan. Penghuni tetap bisa menempati kamar & menerima alert unggah ulang KTP.', 'info');
+            }
+        }
+    });
+
+    initTombolTagih();
+    initStatusKtp();
 })();

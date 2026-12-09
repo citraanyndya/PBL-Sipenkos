@@ -1,26 +1,21 @@
 <?php
-// Fitur 09 - Laporan Kerusakan: daftar laporan dari semua penghuni (sisi pengelola).
+// Fitur 09 - Laporan Kerusakan: daftar laporan dari semua penghuni (sisi pengelola, mendukung filter multi-cabang).
 require_once __DIR__ . '/../../includes/auth.php';
 wajib_role('pengelola');
 require_once __DIR__ . '/../../includes/koneksi.php';
 require_once __DIR__ . '/../../includes/fe.php';   // fe_pecah_laporan(): pemecah "[Kategori] Judul\nIsi"
+require_once __DIR__ . '/../../includes/admin_ui.php';
 $judul_halaman = "Laporan Kerusakan";
 
+$cabangAktif = a_cabang_aktif();
 $status = input_str($_GET, 'status', 20);
 if (!in_array($status, STATUS_LAPORAN, true)) {
     $status = '';
 }
 $kw = input_str($_GET, 'q', 60);
 
-$hitung = $pdo->query("SELECT status_laporan, COUNT(*) AS n FROM laporan_kerusakan GROUP BY status_laporan")->fetchAll(PDO::FETCH_KEY_PAIR);
-$semua = array_sum($hitung);
-
 $where = [];
 $params = [];
-if ($status !== '') {
-    $where[] = "l.status_laporan = :s";
-    $params['s'] = $status;
-}
 if ($kw !== '') {
     $where[] = "(g.nama_lengkap ILIKE :kw OR l.deskripsi_laporan ILIKE :kw OR k.nomor_kamar ILIKE :kw)";
     $params['kw'] = '%' . $kw . '%';
@@ -34,14 +29,32 @@ $stmt = $pdo->prepare(
       " . ($where ? 'WHERE ' . implode(' AND ', $where) : '') . " ORDER BY l.id_laporan DESC LIMIT 200"
 );
 $stmt->execute($params);
-$daftar = $stmt->fetchAll();
+$semuaBaris = $stmt->fetchAll();
+
+$hitung = ['baru' => 0, 'diproses' => 0, 'selesai' => 0];
+$daftar = [];
+foreach ($semuaBaris as $r) {
+    $kdCab = a_cabang_kamar($r['nomor_kamar'], $r['id_cabang'] ?? null);
+    if (!a_cocok_cabang($kdCab, $cabangAktif)) {
+        continue;
+    }
+    $hitung[$r['status_laporan']] = ($hitung[$r['status_laporan']] ?? 0) + 1;
+    if ($status === '' || $r['status_laporan'] === $status) {
+        $r['_cabang'] = $kdCab;
+        $daftar[] = $r;
+    }
+}
+$semua = array_sum($hitung);
 
 require_once __DIR__ . '/../../includes/header.php';
 ?>
 <div class="page-header">
     <div>
         <h1 class="page-title">Laporan Kerusakan</h1>
-        <p class="page-subtitle">Laporan kerusakan fasilitas yang dikirim penghuni</p>
+        <p class="page-subtitle">Laporan kerusakan fasilitas yang dikirim penghuni per cabang kos</p>
+    </div>
+    <div class="page-header-filters">
+        <?= a_filter_cabang($cabangAktif, 'list.php') ?>
     </div>
 </div>
 <div class="list-section">
@@ -54,24 +67,24 @@ require_once __DIR__ . '/../../includes/header.php';
         ], $status) ?>
         <form method="get" action="list.php" class="toolbar-right">
             <?php if ($status !== ''): ?><input type="hidden" name="status" value="<?= e($status) ?>"><?php endif; ?>
-            <label class="search"><?= a_ikon('search') ?><span class="sr-only">Cari penghuni / kamar / isi laporan</span><input type="search" name="q" value="<?= e($kw) ?>" placeholder="Cari nama penghuni atau kamar..." autocomplete="off"></label>
+            <?php if ($cabangAktif !== ''): ?><input type="hidden" name="cabang" value="<?= e($cabangAktif) ?>"><?php endif; ?>
+            <label class="search"><?= a_ikon('search') ?><span class="sr-only">Cari penghuni / kamar / isi laporan</span><input type="search" name="q" value="<?= e($kw) ?>" placeholder="Cari penghuni atau kamar..." autocomplete="off"></label>
             <button type="submit" class="btn btn-primary btn-md">Cari</button>
         </form>
     </div>
     <div class="card" style="margin-top:16px">
         <div class="table-wrap">
             <table class="table">
-                <thead><tr><th class="th-wrap">Tanggal<br>Lapor</th><th>Penghuni</th><th>Kamar</th><th>Kerusakan</th><th>Status</th><th class="ta-right">Aksi</th></tr></thead>
+                <thead><tr><th>Tanggal</th><th>Penghuni &amp; Kamar</th><th>Rincian Kerusakan</th><th>Status</th><th class="ta-right">Aksi</th></tr></thead>
                 <tbody>
                 <?php if (empty($daftar)): ?>
-                    <tr class="table-empty"><td colspan="6"><?= a_ikon('search') ?>Belum ada laporan kerusakan.</td></tr>
+                    <tr class="table-empty"><td colspan="5"><?= a_ikon('search') ?>Belum ada laporan kerusakan.</td></tr>
                 <?php else: foreach ($daftar as $r): ?>
                     <?php [$kategori, $judul, ] = fe_pecah_laporan($r['deskripsi_laporan']); ?>
                     <tr>
                         <td class="nowrap"><?= tgl_indo($r['tgl_laporan']) ?></td>
-                        <td><?= a_orang($r['nama_lengkap'], $r['no_hp']) ?></td>
-                        <td class="cell-wrap">Kamar <?= e($r['nomor_kamar']) ?><span class="col-sub"><?= e($r['kelas_kamar']) ?></span></td>
-                        <td class="cell-wrap"><?= e($judul) ?><span class="col-sub"><?= e($kategori) ?><?= $r['foto_kerusakan'] ? ' &middot; ada foto' : '' ?></span></td>
+                        <td class="cell-wrap"><?= a_orang($r['nama_lengkap'], 'Kamar ' . $r['nomor_kamar'] . ' · ' . a_nama_cabang($r['_cabang'])) ?></td>
+                        <td class="cell-wrap"><span class="fw-600"><?= e($judul) ?></span><span class="col-sub"><?= e($kategori) ?><?= $r['foto_kerusakan'] ? ' &middot; ada foto' : '' ?></span></td>
                         <td><?= a_badge($r['status_laporan']) ?></td>
                         <td><div class="row-actions">
                             <?php if ($r['status_laporan'] !== 'selesai'): ?>

@@ -15,11 +15,16 @@ require_once __DIR__ . '/../../includes/header.php';
 ?>
 <div class="page-header">
     <div>
-        <h1 class="page-title">Fasilitas</h1>
-        <p class="page-subtitle">Fasilitas yang dapat dipasang pada kamar atau area bersama</p>
+        <h1 class="page-title">Data Kamar</h1>
+        <p class="page-subtitle">Fasilitas yang dapat dipasang pada kamar atau area bersama di seluruh cabang kos</p>
     </div>
     <div class="page-actions"><a class="btn btn-primary btn-md" href="tambah.php">+ Tambah Fasilitas</a></div>
 </div>
+<?= a_subnav([
+    'monitor'   => ['Monitor Ketersediaan', '../kamar/monitor.php'],
+    'kelola'    => ['Kelola Daftar Kamar', '../kamar/list.php'],
+    'fasilitas' => ['Fasilitas Kos', 'list.php'],
+], 'fasilitas') ?>
 <div class="card">
     <div class="table-wrap">
         <table class="table">

@@ -5,7 +5,7 @@
     <div class="modal-dialog modal-sm modal-center">
         <div class="result-icon result-icon-danger"><?= a_ikon('log-out') ?></div>
         <h2 class="result-title" id="logout-title">Keluar dari Akun?</h2>
-        <p class="result-text">Kamu akan keluar dari panel admin Kos Bu Nining.</p>
+        <p class="result-text">Kamu akan keluar dari panel pengelola SIPENKOS.</p>
         <div class="modal-actions modal-actions-split">
             <button type="button" class="btn btn-secondary btn-lg" data-modal-close>Batal</button>
             <a href="<?= e($base) ?>auth/logout.php" class="btn btn-danger btn-lg">Keluar</a>

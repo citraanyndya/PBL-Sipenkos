@@ -1,26 +1,20 @@
-/* Tab Penghuni / Pengelola pada halaman login (hanya mengatur tampilan; autentikasi dilakukan di server). */
+/* Halaman login tunggal (tanpa pilihan tab role Penghuni / Pengelola).
+   Menyediakan kompatibilitas sementara pada field hidden "tipe" agar akun pengelola (mis. "admin")
+   tetap dapat masuk sebelum backend menyatukan tabel pengelola & penghuni ke tabel users. */
 document.addEventListener("DOMContentLoaded", function () {
   "use strict";
-  var tab = {
-    penghuni: { tombol: document.getElementById("tab-penghuni"), panel: document.getElementById("panel-penghuni") },
-    pengelola: { tombol: document.getElementById("tab-pengelola"), panel: document.getElementById("panel-pengelola") }
-  };
-  var urutan = ["penghuni", "pengelola"];
-  function pilih(nama, fokus) {
-    urutan.forEach(function (k) {
-      var aktif = k === nama;
-      tab[k].tombol.classList.toggle("is-active", aktif);
-      tab[k].tombol.setAttribute("aria-selected", aktif ? "true" : "false");
-      tab[k].tombol.tabIndex = aktif ? 0 : -1;
-      tab[k].panel.hidden = !aktif;
-    });
-    if (fokus) tab[nama].tombol.focus();
+  var form = document.getElementById("form-login-tunggal");
+  var inputUser = document.getElementById("username");
+  var inputTipe = document.getElementById("login-tipe-compat");
+  if (!form || !inputUser || !inputTipe) return;
+
+  function sinkronTipe() {
+    var u = inputUser.value.trim().toLowerCase();
+    var isPengelola = u === "admin" || u.indexOf("admin") === 0 || u === "pengelola" || window.location.hash === "#pengelola";
+    inputTipe.value = isPengelola ? "pengelola" : "penghuni";
   }
-  urutan.forEach(function (k, i) {
-    tab[k].tombol.addEventListener("click", function () { pilih(k); });
-    tab[k].tombol.addEventListener("keydown", function (e) {
-      if (e.key === "ArrowRight" || e.key === "ArrowLeft") pilih(urutan[(i + 1) % urutan.length], true);
-    });
-  });
-  if (window.location.hash === "#pengelola") pilih("pengelola");
+
+  inputUser.addEventListener("input", sinkronTipe);
+  form.addEventListener("submit", sinkronTipe);
+  sinkronTipe();
 });

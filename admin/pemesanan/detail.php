@@ -2,12 +2,14 @@
 require_once __DIR__ . '/../../includes/koneksi.php';
 require_once __DIR__ . '/../../includes/auth.php';
 require_once __DIR__ . '/../../includes/pemesanan.php';
+require_once __DIR__ . '/../../includes/admin_ui.php';
 wajib_role('pengelola');
-$judul_halaman = "Detail Pemesanan";
+$judul_halaman = "Detail Verifikasi & Booking";
 
 $id = (int) ($_GET['id'] ?? 0);
 $stmt = $pdo->prepare(
-    "SELECT p.*, g.nik, g.nama_lengkap, g.no_hp, g.kontak_darurat, g.nama_kontak_darurat, g.hubungan_kontak_darurat, g.foto_ktp, k.nomor_kamar, k.kelas_kamar, k.harga_sewa,
+    "SELECT p.*, g.nik, g.nama_lengkap, g.no_hp, g.kontak_darurat, g.nama_kontak_darurat, g.hubungan_kontak_darurat, g.foto_ktp,
+            k.nomor_kamar, k.kelas_kamar, k.harga_sewa,
             " . sql_selesai('p') . " AS tgl_selesai
        FROM pemesanan p JOIN penghuni g ON g.id_penghuni = p.id_penghuni JOIN kamar k ON k.id_kamar = p.id_kamar
       WHERE p.id_pemesanan = :id"
@@ -18,62 +20,285 @@ if (!$p) {
     set_flash('error', 'Pemesanan tidak ditemukan.');
     redirect('list.php');
 }
-$pb = $pdo->prepare("SELECT * FROM pembayaran WHERE id_pemesanan = :id ORDER BY id_pembayaran");
+$pb = $pdo->prepare("SELECT * FROM pembayaran WHERE id_pemesanan = :id ORDER BY id_pembayaran DESC");
 $pb->execute(['id' => $id]);
 $pembayaran = $pb->fetchAll();
 $menunggu = array_values(array_filter($pembayaran, fn($b) => $b['status_bayar'] === 'menunggu'));
+$buktiUtama = $menunggu[0] ?? ($pembayaran[0] ?? null);
+
 $bisaDiputuskan = $p['status_pesanan'] === 'menunggu_verifikasi';
 $terbayar = total_terbayar($pdo, $id);
 $sisa = max($p['total_tagihan'] - $terbayar, 0);
 $susulan = $p['status_pesanan'] === 'diterima' && $menunggu;   // pelunasan menunggu verifikasi
+
 $asal = null;
 if ($p['id_pemesanan_asal']) {
     $as = $pdo->prepare("SELECT k.nomor_kamar, k.kelas_kamar FROM pemesanan x JOIN kamar k ON k.id_kamar = x.id_kamar WHERE x.id_pemesanan = :id");
     $as->execute(['id' => $p['id_pemesanan_asal']]);
     $asal = $as->fetch();
 }
+
+$kdCabang = a_cabang_kamar($p['nomor_kamar'], $p['id_cabang'] ?? null);
+$infoCabang = a_daftar_cabang()[$kdCabang] ?? ['lengkap' => 'Kos Bu Nining 1', 'alamat' => 'Malang'];
+$kodeBooking = a_kode_booking((int) $p['id_pemesanan'], $p['kode_booking'] ?? null);
+$isPindahKamar = $asal && $asal['nomor_kamar'] !== $p['nomor_kamar'];
+
 require_once __DIR__ . '/../../includes/header.php';
 ?>
 <div class="page-header">
     <div>
-        <a class="back-link" href="list.php">&larr; Data Reservasi</a>
-        <h1 class="page-title">Detail Pemesanan #<?= (int) $p['id_pemesanan'] ?></h1>
-        <p class="page-subtitle"><?= e($p['nama_lengkap']) ?> · <?= e($p['kelas_kamar']) ?> (Kamar <?= e($p['nomor_kamar']) ?>)</p>
+        <a class="back-link" href="list.php">&larr; Kembali ke Reservasi &amp; Verifikasi</a>
+        <h1 class="page-title">Detail Reservasi &amp; Verifikasi</h1>
+        <p class="page-subtitle"><?= e($p['nama_lengkap']) ?> &middot; <?= e($infoCabang['lengkap']) ?> &middot; Kamar <?= e($p['nomor_kamar']) ?></p>
     </div>
-    <div class="page-actions"><?= a_badge($p['status_pesanan']) ?></div>
-</div>
-<div class="card detail-card">
-    <div class="detail-list">
-        <div class="detail-row"><span class="detail-label">Penghuni</span><span class="detail-value"><?= e($p['nama_lengkap']) ?> (NIK <?= e($p['nik'] ?: '-') ?>)</span></div>
-        <div class="detail-row"><span class="detail-label">Kontak</span><span class="detail-value"><?= e($p['no_hp']) ?></span></div>
-        <div class="detail-row"><span class="detail-label">Kontak darurat</span><span class="detail-value"><?= $p['kontak_darurat'] ? e(($p['nama_kontak_darurat'] ?: '(nama belum diisi)') . ' — ' . ($p['hubungan_kontak_darurat'] ?: 'hubungan belum diisi') . ' — ' . $p['kontak_darurat']) : '-' ?></span></div>
-        <div class="detail-row"><span class="detail-label">KTP</span><span class="detail-value"><?= $p['foto_ktp'] ? '<a class="link" href="' . e(url_berkas('ktp', $p['foto_ktp'])) . '" target="_blank" rel="noopener">Lihat KTP</a>' : '-' ?></span></div>
-        <div class="detail-row"><span class="detail-label">Kamar</span><span class="detail-value"><?= e($p['kelas_kamar']) ?> (Kamar <?= e($p['nomor_kamar']) ?>)<?php if ($asal): ?><span class="col-sub">Perpanjangan dari Kamar <?= e($asal['nomor_kamar']) ?> (<?= e($asal['kelas_kamar']) ?>)<?= $asal['nomor_kamar'] !== $p['nomor_kamar'] ? ' — PINDAH KAMAR' : '' ?></span><?php endif; ?></span></div>
-        <div class="detail-row"><span class="detail-label">Masa sewa</span><span class="detail-value"><?= tgl_indo($p['tgl_mulai']) ?> – <?= tgl_indo($p['tgl_selesai']) ?> (<?= (int) $p['durasi_bulan'] ?> bulan)</span></div>
-        <div class="detail-row"><span class="detail-label">Harga sewa saat pesan</span><span class="detail-value"><?= rupiah($p['harga_sewa_saat_pesan']) ?> / bulan</span></div>
-        <div class="detail-row"><span class="detail-label">Total tagihan</span><span class="detail-value fw-600"><?= rupiah($p['total_tagihan']) ?></span></div>
-        <div class="detail-row"><span class="detail-label">Sudah diverifikasi</span><span class="detail-value"><?= rupiah($terbayar) ?> · sisa <strong><?= rupiah($sisa) ?></strong> <?= $sisa <= 0 ? a_badge('lunas') : '' ?></span></div>
-        <div class="detail-row"><span class="detail-label">Batas hold</span><span class="detail-value"><?= $p['batas_hold'] ? tgl_indo($p['batas_hold'], true) : '- (perpanjangan)' ?></span></div>
+    <div class="page-actions" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <?php if ($isPindahKamar): ?>
+            <?= a_badge('pindah_kamar', 'Perpanjangan · Pindah Kamar') ?>
+        <?php elseif ($asal): ?>
+            <?= a_badge('perpanjangan', 'Perpanjangan Sewa') ?>
+        <?php else: ?>
+            <?= a_badge('penghuni_baru', 'Penghuni Baru') ?>
+        <?php endif; ?>
+        <?= a_badge($p['status_pesanan']) ?>
     </div>
 </div>
 
+<!-- Kartu Bukti Booking / Invoice & Mekanisme Serah Terima Kunci -->
+<div class="booking-hero">
+    <div>
+        <div style="font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.4px">Bukti Pemesanan Digital (Pencocokan Serah Terima Kunci)</div>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:6px">
+            <span class="booking-code-pill"><?= a_ikon('receipt-text') ?><span><?= e($kodeBooking) ?></span></span>
+            <span style="font-size:14px;color:var(--text)">
+                Mulai Aktif Menghuni: <strong><?= tgl_indo($p['tgl_mulai']) ?></strong> s/d <strong><?= tgl_indo($p['tgl_selesai']) ?></strong> (<?= (int) $p['durasi_bulan'] ?> bln)
+            </span>
+        </div>
+        <p class="table-note" style="margin-top:6px">
+            Lokasi: <strong><?= e($infoCabang['lengkap']) ?></strong> (<?= e($infoCabang['alamat']) ?>) &middot; Kamar <strong><?= e($p['nomor_kamar']) ?></strong> (<?= e($p['kelas_kamar']) ?>)
+            <?php if ($asal): ?> &middot; <em>Lanjutan dari Kamar <?= e($asal['nomor_kamar']) ?></em><?php endif; ?>
+        </p>
+    </div>
+    <div>
+        <?php if ($p['status_pesanan'] === 'diterima'): ?>
+            <span class="badge badge-success"><span class="badge-dot"></span><span class="badge-label">Notifikasi Pengambilan Kunci Terkirim</span></span>
+        <?php else: ?>
+            <span class="badge badge-neutral"><span class="badge-dot"></span><span class="badge-label">Notifikasi Kunci Terkirim Otomatis Saat ACC</span></span>
+        <?php endif; ?>
+    </div>
+</div>
+
+<?php if ($p['status_pesanan'] === 'diterima'): ?>
+<div class="banner banner-success">
+    <div class="banner-body">
+        <?= a_ikon('circle-check') ?>
+        <span><strong>Siap Serah Terima Kunci:</strong> Sistem telah mengirimkan notifikasi persetujuan (Kode <strong><?= e($kodeBooking) ?></strong>, aktif mulai <strong><?= tgl_indo($p['tgl_mulai']) ?></strong>) beserta instruksi kepada penghuni untuk menghubungi admin/petugas di lokasi guna mengambil kunci kamar. Cocokkan kode ini dengan KTP di bawah.</span>
+    </div>
+</div>
+<?php endif; ?>
+
+<!-- Layar Pencocokan & Verifikasi Berdampingan: (1) Bukti Pembayaran vs (2) Data Pribadi / KTP -->
+<section class="verify-split-grid" aria-label="Verifikasi Pembayaran dan Data Pribadi KTP">
+
+    <!-- PANEL KIRI: BUKTI PEMBAYARAN & KEPUTUSAN PEMBAYARAN -->
+    <div class="card card-pad doc-preview-card">
+        <div>
+            <div class="card-head">
+                <h2 class="card-title">1. Verifikasi Pembayaran</h2>
+                <?php if ($sisa <= 0 && $terbayar > 0): ?>
+                    <?= a_badge('lunas') ?>
+                <?php elseif ($menunggu): ?>
+                    <?= a_badge('siap_verifikasi') ?>
+                <?php else: ?>
+                    <?= a_badge($p['status_pesanan']) ?>
+                <?php endif; ?>
+            </div>
+            <p class="table-note" style="margin-top:4px">Pembayaran diproses lebih dulu sebagai syarat sah masuk/menempati kamar.</p>
+
+            <div class="doc-preview-box">
+                <?php if ($buktiUtama && !empty($buktiUtama['bukti_transfer'])):
+                    $urlBuktiUtama = url_berkas('bukti', $buktiUtama['bukti_transfer']);
+                ?>
+                    <img class="doc-preview-img"
+                         src="<?= e($urlBuktiUtama) ?>"
+                         alt="Bukti pembayaran <?= e($p['nama_lengkap']) ?>"
+                         data-zoom="<?= e($urlBuktiUtama) ?>"
+                         data-zoom-alt="Bukti Pembayaran · <?= e($p['nama_lengkap']) ?> (<?= rupiah($buktiUtama['jml_bayar']) ?>)">
+                    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center">
+                        <span class="table-note">Klik gambar untuk memperbesar</span>
+                        <a class="link" href="<?= e($urlBuktiUtama) ?>" target="_blank" rel="noopener">Buka Tab Baru &nearr;</a>
+                    </div>
+                <?php else: ?>
+                    <div class="doc-empty-state">
+                        <?= a_ikon('credit-card') ?>
+                        <div style="margin-top:6px">Penghuni belum mengunggah bukti pembayaran.</div>
+                    </div>
+                <?php endif; ?>
+            </div>
+
+            <div class="detail-list">
+                <div class="detail-row"><span class="detail-label">Harga Kontrak</span><span class="detail-value"><?= rupiah($p['harga_sewa_saat_pesan']) ?> / bulan</span></div>
+                <div class="detail-row"><span class="detail-label">Total Tagihan</span><span class="detail-value fw-600"><?= rupiah($p['total_tagihan']) ?></span></div>
+                <div class="detail-row"><span class="detail-label">Terverifikasi</span><span class="detail-value"><?= rupiah($terbayar) ?> &middot; Sisa <strong><?= rupiah($sisa) ?></strong></span></div>
+                <?php if ($buktiUtama): ?>
+                <div class="detail-row"><span class="detail-label">Bukti Terbaru</span><span class="detail-value"><?= e(JENIS_BAYAR[$buktiUtama['jenis_bayar']] ?? $buktiUtama['jenis_bayar']) ?> (<?= $buktiUtama['metode_bayar'] === 'tunai' ? 'Tunai' : 'Transfer' ?>) &middot; <strong><?= rupiah($buktiUtama['jml_bayar']) ?></strong></span></div>
+                <?php endif; ?>
+                <?php if (!$asal && $p['batas_hold']): ?>
+                <div class="detail-row"><span class="detail-label">Batas Hold Kamar</span><span class="detail-value"><?= tgl_indo($p['batas_hold'], true) ?></span></div>
+                <?php endif; ?>
+            </div>
+        </div>
+
+        <!-- Aksi Keputusan Pembayaran (Langsung di dalam layar Detail) -->
+        <div class="decision-divider">
+            <?php if ($susulan): ?>
+                <form method="post" action="proses_terima_bayar.php" class="form-konfirmasi" data-judul-konfirmasi="Terima Pelunasan?" data-konfirmasi="Terima bukti pelunasan <?= rupiah($menunggu[0]['jml_bayar']) ?> dari <?= e($p['nama_lengkap']) ?>?" data-ok="Ya, Terima Pembayaran">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="id_pembayaran" value="<?= (int) $menunggu[0]['id_pembayaran'] ?>">
+                    <input type="hidden" name="id" value="<?= $id ?>">
+                    <button type="submit" class="btn btn-primary btn-md" style="width:100%">Terima Pembayaran Pelunasan</button>
+                </form>
+                <form method="post" action="../pembayaran/proses_tolak.php" class="form-grid" style="margin-top:14px">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="id_pembayaran" value="<?= (int) $menunggu[0]['id_pembayaran'] ?>">
+                    <input type="hidden" name="id_pemesanan" value="<?= $id ?>">
+                    <div class="field">
+                        <label class="field-label" for="alasan_susulan">Tolak Bukti Transfer (Penghuni unggah ulang bukti) <span class="field-required">*</span></label>
+                        <input class="input" type="text" id="alasan_susulan" name="alasan_penolakan" placeholder="Contoh: Nominal tidak sesuai / bukti transfer terpotong" required>
+                    </div>
+                    <button type="submit" class="btn btn-danger-outline btn-md">Tolak Bukti Pembayaran</button>
+                </form>
+            <?php elseif ($bisaDiputuskan && $menunggu): ?>
+                <form method="post" action="proses_terima.php" class="form-konfirmasi" data-judul-konfirmasi="Setujui Pembayaran & Kamar?" data-konfirmasi="Terima bukti pembayaran dari <?= e($p['nama_lengkap']) ?>? Sistem akan otomatis mengirim notifikasi instruksi pengambilan kunci ke akun penghuni." data-ok="Ya, Terima & Kirim Notifikasi Kunci">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="id" value="<?= $id ?>">
+                    <button type="submit" class="btn btn-primary btn-md" style="width:100%">Terima Pembayaran<?= $menunggu[0]['jenis_bayar'] === 'dp' ? ' (DP)' : '' ?> &amp; ACC Kamar</button>
+                </form>
+                <form method="post" action="../pembayaran/proses_tolak.php" class="form-grid" style="margin-top:14px">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="id_pembayaran" value="<?= (int) $menunggu[0]['id_pembayaran'] ?>">
+                    <input type="hidden" name="id_pemesanan" value="<?= $id ?>">
+                    <div class="field">
+                        <label class="field-label" for="alasan_bukti">Tolak Bukti Pembayaran (Wajib isi alasan) <span class="field-required">*</span></label>
+                        <input class="input" type="text" id="alasan_bukti" name="alasan_penolakan" placeholder="Contoh: Bukti transfer buram / rekening belum masuk" required>
+                    </div>
+                    <button type="submit" class="btn btn-danger-outline btn-md">Tolak Bukti Pembayaran Saja</button>
+                </form>
+            <?php elseif ($bisaDiputuskan): ?>
+                <div class="banner banner-info">
+                    <div class="banner-body"><?= a_ikon('info') ?><span>Menunggu calon penghuni menyelesaikan pembayaran sebelum dapat di-ACC.</span></div>
+                </div>
+            <?php else: ?>
+                <p class="table-note">Keputusan pembayaran untuk reservasi ini sudah tercatat.</p>
+            <?php endif; ?>
+        </div>
+    </div>
+
+    <!-- PANEL KANAN: DATA PRIBADI & FOTO KTP (TERPISAH DARI PEMBAYARAN) -->
+    <div class="card card-pad doc-preview-card">
+        <div>
+            <div class="card-head">
+                <h2 class="card-title">2. Data Pribadi &amp; Foto KTP</h2>
+                <span data-ktp-slot="<?= (int) $p['id_penghuni'] ?>">
+                    <?= $p['foto_ktp'] ? a_badge('ktp_menunggu', 'KTP Terlampir') : a_badge('neutral', 'KTP Menyusul') ?>
+                </span>
+            </div>
+            <p class="table-note" style="margin-top:4px">Data penunjang lapor kelurahan &amp; pencocokan identitas. Penolakan KTP <strong>tidak menghalangi</strong> penghuni masuk kamar bila sudah membayar.</p>
+
+            <?php if ($asal): ?>
+            <div class="banner banner-info" style="margin-top:10px">
+                <div class="banner-body">
+                    <?= a_ikon('info') ?>
+                    <span><strong>Perpanjangan Sewa:</strong> Data diri &amp; KTP terhubung otomatis dari akun penghuni aktif (penghuni tidak perlu isi ulang).</span>
+                </div>
+            </div>
+            <?php endif; ?>
+
+            <div class="doc-preview-box">
+                <?php if (!empty($p['foto_ktp'])):
+                    $urlKtp = url_berkas('ktp', $p['foto_ktp']);
+                ?>
+                    <img class="doc-preview-img"
+                         src="<?= e($urlKtp) ?>"
+                         alt="Foto KTP <?= e($p['nama_lengkap']) ?>"
+                         data-zoom="<?= e($urlKtp) ?>"
+                         data-zoom-alt="Foto KTP · <?= e($p['nama_lengkap']) ?> (NIK <?= e($p['nik'] ?: '-') ?>)">
+                    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center">
+                        <span class="table-note">Klik foto KTP untuk memperbesar</span>
+                        <a class="link" href="<?= e($urlKtp) ?>" target="_blank" rel="noopener">Buka Tab Baru &nearr;</a>
+                    </div>
+                <?php else: ?>
+                    <div class="doc-empty-state">
+                        <?= a_ikon('users') ?>
+                        <div style="margin-top:6px">Foto KTP belum diunggah (dapat diverifikasi menyusul setelah pembayaran).</div>
+                    </div>
+                <?php endif; ?>
+            </div>
+
+            <div class="detail-list">
+                <div class="detail-row"><span class="detail-label">Nama Lengkap</span><span class="detail-value fw-600"><?= e($p['nama_lengkap']) ?></span></div>
+                <div class="detail-row"><span class="detail-label">NIK</span><span class="detail-value"><?= e($p['nik'] ?: 'Belum diisi') ?></span></div>
+                <div class="detail-row"><span class="detail-label">No. Telepon / WA</span><span class="detail-value"><?= e($p['no_hp']) ?></span></div>
+                <div class="detail-row"><span class="detail-label">Kontak Darurat</span><span class="detail-value"><?= $p['kontak_darurat'] ? e(($p['nama_kontak_darurat'] ?: 'Kontak') . ' (' . ($p['hubungan_kontak_darurat'] ?: '-') . ') · ' . $p['kontak_darurat']) : 'Belum diisi' ?></span></div>
+            </div>
+
+            <div class="banner banner-danger" style="margin-top:12px" data-ktp-alasan-box="<?= (int) $p['id_penghuni'] ?>" hidden>
+                <div class="banner-body">
+                    <?= a_ikon('triangle-alert') ?>
+                    <span>Alasan penolakan data KTP: <strong data-ktp-alasan-teks></strong></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Aksi Keputusan KTP / Data Diri (Terpisah tegas dari Bukti Transfer) -->
+        <div class="decision-divider">
+            <?php if (!empty($p['foto_ktp'])): ?>
+                <form method="post" action="#" data-ktp-form data-ktp-keputusan="valid" data-id-penghuni="<?= (int) $p['id_penghuni'] ?>">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="id_pemesanan" value="<?= $id ?>">
+                    <input type="hidden" name="id_penghuni" value="<?= (int) $p['id_penghuni'] ?>">
+                    <input type="hidden" name="status_ktp" value="valid">
+                    <button type="submit" class="btn btn-secondary btn-md" style="width:100%">Setujui Data Pribadi &amp; KTP</button>
+                </form>
+                <form method="post" action="#" data-ktp-form data-ktp-keputusan="ditolak" data-id-penghuni="<?= (int) $p['id_penghuni'] ?>" class="form-grid" style="margin-top:14px">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="id_pemesanan" value="<?= $id ?>">
+                    <input type="hidden" name="id_penghuni" value="<?= (int) $p['id_penghuni'] ?>">
+                    <input type="hidden" name="status_ktp" value="ditolak">
+                    <div class="field">
+                        <label class="field-label" for="alasan_tolak_ktp">Tolak Data Pribadi / KTP (Penghuni tetap bisa masuk kos) <span class="field-required">*</span></label>
+                        <input class="input" type="text" id="alasan_tolak_ktp" name="alasan_tolak_ktp" placeholder="Contoh: Foto KTP buram, mohon unggah ulang" required>
+                    </div>
+                    <button type="submit" class="btn btn-danger-outline btn-md">Minta Perbaikan Data / KTP</button>
+                </form>
+            <?php else: ?>
+                <p class="table-note">Tombol validasi KTP akan aktif setelah penghuni melengkapi unggahan foto KTP.</p>
+            <?php endif; ?>
+        </div>
+    </div>
+
+</section>
+
+<!-- Riwayat Pembayaran pada Pemesanan Ini (Ringkas 5 Kolom, Bebas Scroll Samping) -->
 <div class="card">
-    <div class="card-head card-head-bar"><h2 class="card-title">Bukti Pembayaran</h2></div>
+    <div class="card-head card-head-bar"><h2 class="card-title">Riwayat Unggahan Pembayaran Pesanan Ini</h2></div>
     <div class="table-wrap">
         <table class="table">
-            <thead><tr><th>Waktu</th><th>Jenis</th><th>Metode</th><th>Jumlah</th><th>Status</th><th>Alasan Penolakan</th><th>Bukti</th></tr></thead>
+            <thead><tr><th>Waktu Unggah</th><th>Jenis &amp; Metode</th><th>Nominal</th><th>Status &amp; Catatan</th><th class="ta-right">Berkas</th></tr></thead>
             <tbody>
             <?php if (empty($pembayaran)): ?>
-                <tr class="table-empty"><td colspan="7">Penghuni belum mengunggah bukti pembayaran.</td></tr>
-            <?php else: foreach ($pembayaran as $b): ?>
+                <tr class="table-empty"><td colspan="5">Belum ada riwayat unggahan bukti pembayaran.</td></tr>
+            <?php else: foreach ($pembayaran as $b): $uBukti = url_berkas('bukti', $b['bukti_transfer']); ?>
                 <tr>
                     <td class="nowrap"><?= tgl_indo($b['tgl_bayar'], true) ?></td>
-                    <td class="nowrap"><?= e(JENIS_BAYAR[$b['jenis_bayar']] ?? $b['jenis_bayar']) ?></td>
-                    <td class="nowrap"><?= $b['metode_bayar'] === 'tunai' ? 'Tunai' : 'Transfer' ?></td>
-                    <td class="nowrap"><?= rupiah($b['jml_bayar']) ?></td>
-                    <td><?= a_badge($b['status_bayar']) ?></td>
-                    <td class="cell-wrap"><?= e($b['alasan_penolakan']) ?></td>
-                    <td class="nowrap"><a class="link" href="<?= e(url_berkas('bukti', $b['bukti_transfer'])) ?>" target="_blank" rel="noopener"><?= $b['metode_bayar'] === 'tunai' ? 'Lihat Kwitansi' : 'Lihat Bukti Transfer' ?></a></td>
+                    <td class="cell-wrap"><span class="fw-600"><?= e(JENIS_BAYAR[$b['jenis_bayar']] ?? $b['jenis_bayar']) ?></span><span class="col-sub"><?= $b['metode_bayar'] === 'tunai' ? 'Tunai (Kwitansi)' : 'Transfer Bank' ?></span></td>
+                    <td class="nowrap fw-600"><?= rupiah($b['jml_bayar']) ?></td>
+                    <td class="cell-wrap">
+                        <?= a_badge($b['status_bayar']) ?>
+                        <?php if (!empty($b['alasan_penolakan'])): ?><span class="col-sub">Alasan tolak: <?= e($b['alasan_penolakan']) ?></span><?php endif; ?>
+                    </td>
+                    <td><div class="row-actions">
+                        <button type="button" class="btn btn-secondary btn-sm" data-zoom="<?= e($uBukti) ?>" data-zoom-alt="Bukti Pembayaran <?= rupiah($b['jml_bayar']) ?>">Pratinjau</button>
+                    </div></td>
                 </tr>
             <?php endforeach; endif; ?>
             </tbody>
@@ -81,76 +306,18 @@ require_once __DIR__ . '/../../includes/header.php';
     </div>
 </div>
 
-<?php if ($susulan): ?>
-<h2 class="section-title">Verifikasi Pelunasan</h2>
-<div class="decision-grid">
-    <div class="card card-pad card-section">
-        <h3 class="card-title">Terima Pembayaran</h3>
-        <p class="table-note">Pembayaran susulan (pelunasan) dari penghuni menunggu verifikasi.</p>
-        <form method="post" action="proses_terima_bayar.php" class="form-konfirmasi" data-konfirmasi="Terima pembayaran susulan ini?" data-ok="Ya, Terima">
-            <?= csrf_field() ?>
-            <input type="hidden" name="id_pembayaran" value="<?= (int) $menunggu[0]['id_pembayaran'] ?>">
-            <input type="hidden" name="id" value="<?= $id ?>">
-            <button type="submit" class="btn btn-primary btn-md">Terima Pembayaran</button>
-        </form>
-    </div>
-    <div class="card card-pad card-section">
-        <h3 class="card-title">Tolak Bukti</h3>
-        <form method="post" action="../pembayaran/proses_tolak.php" class="form-grid">
-            <?= csrf_field() ?>
-            <input type="hidden" name="id_pembayaran" value="<?= (int) $menunggu[0]['id_pembayaran'] ?>">
-            <input type="hidden" name="id_pemesanan" value="<?= $id ?>">
-            <div class="field">
-                <label class="field-label" for="alasan_susulan">Alasan (penghuni dapat mengirim ulang) <span class="field-required">*</span></label>
-                <input class="input" type="text" id="alasan_susulan" name="alasan_penolakan" placeholder="Alasan" required>
-            </div>
-            <div><button type="submit" class="btn btn-danger-outline btn-md">Tolak Bukti</button></div>
-        </form>
-    </div>
-</div>
-<?php endif; ?>
-
 <?php if ($bisaDiputuskan): ?>
-<h2 class="section-title">Keputusan Pemilik</h2>
-<?php if ($menunggu): ?>
-<div class="decision-grid">
-    <div class="card card-pad card-section">
-        <h3 class="card-title">Terima Pemesanan<?= $menunggu[0]['jenis_bayar'] === 'dp' ? ' (DP)' : '' ?></h3>
-        <p class="table-note">Bukti valid? Terima pemesanan agar kamar berstatus terisi.</p>
-        <form method="post" action="proses_terima.php" class="form-konfirmasi" data-konfirmasi="Terima pemesanan dan bukti pembayaran ini?" data-ok="Ya, Terima">
-            <?= csrf_field() ?>
-            <input type="hidden" name="id" value="<?= $id ?>">
-            <button type="submit" class="btn btn-primary btn-md">Terima Pemesanan<?= $menunggu[0]['jenis_bayar'] === 'dp' ? ' (DP)' : '' ?></button>
-        </form>
-    </div>
-    <div class="card card-pad card-section">
-        <h3 class="card-title">Tolak Bukti Pembayaran</h3>
-        <form method="post" action="../pembayaran/proses_tolak.php" class="form-grid">
-            <?= csrf_field() ?>
-            <input type="hidden" name="id_pembayaran" value="<?= (int) $menunggu[0]['id_pembayaran'] ?>">
-            <input type="hidden" name="id_pemesanan" value="<?= $id ?>">
-            <div class="field">
-                <label class="field-label" for="alasan_bukti">Alasan (penghuni dapat unggah ulang) <span class="field-required">*</span></label>
-                <input class="input" type="text" id="alasan_bukti" name="alasan_penolakan" placeholder="mis. bukti tidak terbaca" required>
-            </div>
-            <div><button type="submit" class="btn btn-danger-outline btn-md">Tolak Bukti</button></div>
-        </form>
-    </div>
-</div>
-<?php else: ?>
-<div class="banner banner-info"><div class="banner-body"><?= a_ikon('info') ?><span>Menunggu penghuni mengunggah bukti pembayaran sebelum dapat diterima.</span></div></div>
-<?php endif; ?>
 <div class="card card-pad card-section">
-    <h3 class="card-title">Tolak Seluruh Pemesanan</h3>
-    <p class="table-note">Kamar dilepas kembali dan pemesanan dibatalkan.</p>
+    <h3 class="card-title">Batalkan / Tolak Seluruh Pengajuan Reservasi</h3>
+    <p class="table-note">Gunakan hanya jika pesanan ingin dibatalkan sepenuhnya dan kamar dilepas kembali ke publik (bukan sekadar menolak foto KTP atau meminta unggah ulang bukti transfer).</p>
     <form method="post" action="proses_tolak.php" class="form-grid form-card">
         <?= csrf_field() ?>
         <input type="hidden" name="id" value="<?= $id ?>">
         <div class="field">
-            <label class="field-label" for="alasan_pemesanan">Alasan (opsional)</label>
-            <input class="input" type="text" id="alasan_pemesanan" name="alasan_penolakan" placeholder="Alasan penolakan">
+            <label class="field-label" for="alasan_pemesanan">Alasan Pembatalan Reservasi</label>
+            <input class="input" type="text" id="alasan_pemesanan" name="alasan_penolakan" placeholder="Contoh: Kamar sedang dalam perbaikan darurat">
         </div>
-        <div><button type="submit" class="btn btn-danger btn-md">Tolak Pemesanan</button></div>
+        <div><button type="submit" class="btn btn-danger btn-md">Batalkan Seluruh Reservasi</button></div>
     </form>
 </div>
 <?php endif; ?>
