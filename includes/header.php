@@ -41,8 +41,8 @@ if (strpos($skrip, 'notifikasi/') !== false) {
 }
 $namaTampil = $_SESSION['nama'] ?? 'Admin';
 $cabangTopbar = a_cabang_aktif();
-$labelCabangTopbar = $cabangTopbar !== '' ? a_nama_cabang($cabangTopbar) : 'Kos Bu Nining · Multi-Cabang';
-$paramCabangNav = $cabangTopbar !== '' ? '?cabang=' . urlencode($cabangTopbar) : '';
+$peranLabel = a_adalah_super_admin() ? 'Super Admin' : 'Admin Cabang';
+$labelCabangTopbar = $cabangTopbar !== '' ? a_nama_cabang($cabangTopbar) : 'Semua Cabang (' . $peranLabel . ')';
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -60,7 +60,7 @@ $paramCabangNav = $cabangTopbar !== '' ? '?cabang=' . urlencode($cabangTopbar) :
     <aside class="sidebar" id="sidebar" aria-label="Navigasi admin">
         <nav class="sidebar-nav">
             <?php foreach ($menu as $i => $m): ?>
-            <a href="<?= e($base . $m[1] . $paramCabangNav) ?>" class="nav-link<?= $i === $aktifIdx ? ' is-active' : '' ?>"<?= $i === $aktifIdx ? ' aria-current="page"' : '' ?>>
+            <a href="<?= e($base . $m[1]) ?>" class="nav-link<?= $i === $aktifIdx ? ' is-active' : '' ?>"<?= $i === $aktifIdx ? ' aria-current="page"' : '' ?>>
                 <?= a_ikon($m[3]) ?><span><?= e($m[0]) ?></span>
             </a>
             <?php endforeach; ?>
@@ -76,7 +76,7 @@ $paramCabangNav = $cabangTopbar !== '' ? '?cabang=' . urlencode($cabangTopbar) :
         <header class="topbar">
             <div class="topbar-left">
                 <button type="button" class="icon-btn sidebar-toggle" data-sidebar-toggle aria-label="Buka menu"><?= a_ikon('menu') ?></button>
-                <a href="<?= e($base . 'admin/index.php' . $paramCabangNav) ?>" class="logo" aria-label="SIPENKOS - Dashboard">
+                <a href="<?= e($base . 'admin/index.php') ?>" class="logo" aria-label="SIPENKOS - Dashboard">
                     <span>SIPENK</span><svg class="logo-house" viewBox="0 0 18 16" aria-hidden="true"><path d="M2 7.2 9 1.6l7 5.6V14.4H2Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M7 14.4V9.6h4v4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>S</span>
                 </a>
                 <span class="topbar-divider topbar-divider-sm"></span>

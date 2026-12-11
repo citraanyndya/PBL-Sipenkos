@@ -67,8 +67,9 @@ foreach ($pdo->query(
     }
     $reservasiBaruCount++;
     if (count($tugas) < 12) {
+        $noTampil = a_nomor_kamar_tampil($r['nomor_kamar'], $r['id_cabang'] ?? null);
         $tugas[] = ['ikon' => 'kalender-cek', 'warna' => '', 'judul' => 'Reservasi baru · ' . $r['nama_lengkap'],
-                    'sub' => a_nama_cabang($kdCab) . ' · Kamar ' . $r['nomor_kamar'] . ' · ' . tgl_indo($r['tgl_pemesanan']),
+                    'sub' => a_nama_cabang($kdCab) . ' · Kamar ' . $noTampil . ' · ' . tgl_indo($r['tgl_pemesanan']),
                     'aksi' => 'Detail', 'link' => 'pemesanan/detail.php?id=' . $r['id_pemesanan'], 'waktu' => $r['tgl_pemesanan']];
     }
 }
@@ -104,7 +105,8 @@ foreach ($pdo->query(
         continue;
     }
     $laporanBaruCount++;
-    $tugas[] = ['ikon' => 'kunci', 'warna' => 'merah', 'judul' => 'Laporan kerusakan Kamar ' . $r['nomor_kamar'],
+    $noTampilLap = a_nomor_kamar_tampil($r['nomor_kamar'], $r['id_cabang'] ?? null);
+    $tugas[] = ['ikon' => 'kunci', 'warna' => 'merah', 'judul' => 'Laporan kerusakan Kamar ' . $noTampilLap,
                 'sub' => a_nama_cabang($kdCab) . ' · ' . mb_strimwidth($r['deskripsi_laporan'], 0, 36, '...') . ' · ' . tgl_indo($r['tgl_laporan']),
                 'aksi' => 'Detail', 'link' => 'laporan/detail.php?id=' . $r['id_laporan'], 'waktu' => $r['tgl_laporan']];
 }
@@ -120,8 +122,8 @@ require_once __DIR__ . '/../includes/header.php';
 ?>
 <div class="page-header">
     <div>
-        <h1 class="page-title">Selamat datang, Admin</h1>
-        <p class="page-subtitle">Ringkasan operasional <?= $cabangAktif !== '' ? e($daftarCabang[$cabangAktif]['lengkap']) : 'seluruh cabang kos' ?> · <?= BULAN_INDO[(int) date('n')] ?> <?= date('Y') ?></p>
+        <h1 class="page-title">Selamat datang, <?= a_adalah_super_admin() ? 'Super Admin' : 'Admin Cabang' ?></h1>
+        <p class="page-subtitle">Ringkasan operasional <?= $cabangAktif !== '' ? e($daftarCabang[$cabangAktif]['lengkap']) : 'seluruh cabang kos' ?> &middot; Pilihan cabang di sini berlaku otomatis untuk seluruh menu</p>
     </div>
     <div class="page-header-filters">
         <?= a_filter_cabang($cabangAktif, 'index.php') ?>
@@ -133,7 +135,7 @@ require_once __DIR__ . '/../includes/header.php';
         <?= a_ikon('triangle-alert') ?>
         <span><?= (int) $c['bukti_menunggu'] ?> bukti pembayaran<?= $c['bukti_menunggu'] == 1 ? ' dari ' . e($bukti) : '' ?> siap diverifikasi</span>
     </div>
-    <a href="pemesanan/list.php<?= $cabangAktif !== '' ? '?cabang=' . urlencode($cabangAktif) : '' ?>" class="btn btn-primary btn-md">Verifikasi di Data Reservasi</a>
+    <a href="pemesanan/list.php" class="btn btn-primary btn-md">Verifikasi di Data Reservasi</a>
 </div>
 <?php endif; ?>
 

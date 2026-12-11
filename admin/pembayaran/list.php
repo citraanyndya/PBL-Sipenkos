@@ -5,17 +5,21 @@ require_once __DIR__ . '/../../includes/admin_ui.php';
 wajib_role('pengelola');
 $judul_halaman = "Tagihan & Riwayat";
 
+// Mengikuti cabang yang dipilih di Dashboard (tanpa dropdown cabang di halaman ini)
 $cabangAktif = a_cabang_aktif();
+
+// Revisi: hapus filter Ditolak dan Terverifikasi
 $status = input_str($_GET, 'status', 20);
-$allowed = ['', 'belum_lunas', 'menunggu', 'diterima', 'ditolak'];
+$allowed = ['', 'belum_lunas', 'menunggu'];
 if (!in_array($status, $allowed, true)) {
     $status = '';
 }
+// Revisi: filter pencarian cukup berdasarkan nama saja
 $kw = input_str($_GET, 'q', 60);
 
-// 1) Tagihan pemesanan yang masih memiliki sisa tagihan (misal baru DP atau belum bayar) -> dapat dikirimi pengingat "Tagih" (maks 1x/hari).
+// 1) Tagihan pemesanan yang masih memiliki sisa tagihan -> dapat dikirimi pengingat "Tagih" (maks 1x/hari).
 $sqlTagihan = "SELECT p.id_pemesanan, p.tgl_pemesanan, p.tgl_mulai, p.durasi_bulan, p.total_tagihan, p.status_pesanan,
-                      g.nama_lengkap, g.no_hp, k.nomor_kamar, k.kelas_kamar,
+                      g.nama_lengkap, k.nomor_kamar, k.kelas_kamar,
                       COALESCE(SUM(b.jml_bayar) FILTER (WHERE b.status_bayar = 'diterima'), 0) AS terbayar,
                       COUNT(b.id_pembayaran) FILTER (WHERE b.status_bayar = 'menunggu') AS jml_menunggu
                  FROM pemesanan p
@@ -23,7 +27,7 @@ $sqlTagihan = "SELECT p.id_pemesanan, p.tgl_pemesanan, p.tgl_mulai, p.durasi_bul
                  JOIN kamar k ON k.id_kamar = p.id_kamar
                  LEFT JOIN pembayaran b ON b.id_pemesanan = p.id_pemesanan
                 WHERE p.status_pesanan IN ('diterima', 'menunggu_verifikasi')
-                GROUP BY p.id_pemesanan, g.nama_lengkap, g.no_hp, k.nomor_kamar, k.kelas_kamar
+                GROUP BY p.id_pemesanan, g.nama_lengkap, k.nomor_kamar, k.kelas_kamar
                HAVING COALESCE(SUM(b.jml_bayar) FILTER (WHERE b.status_bayar = 'diterima'), 0) < p.total_tagihan
                 ORDER BY p.id_pemesanan DESC";
 $tagihanBelumLunas = [];
@@ -32,21 +36,18 @@ foreach ($pdo->query($sqlTagihan)->fetchAll() as $t) {
     if (!a_cocok_cabang($kdCab, $cabangAktif)) {
         continue;
     }
-    $kode = a_kode_booking((int) $t['id_pemesanan'], $t['kode_booking'] ?? null);
-    if ($kw !== '') {
-        $hay = mb_strtolower($t['nama_lengkap'] . ' ' . $t['no_hp'] . ' ' . $kode . ' kamar ' . $t['nomor_kamar']);
-        if (mb_strpos($hay, mb_strtolower($kw)) === false) {
-            continue;
-        }
+    if ($kw !== '' && mb_strpos(mb_strtolower($t['nama_lengkap']), mb_strtolower($kw)) === false) {
+        continue;
     }
     $t['_cabang'] = $kdCab;
-    $t['_kode'] = $kode;
+    $t['_no_kamar'] = a_nomor_kamar_tampil($t['nomor_kamar'], $t['id_cabang'] ?? null);
+    $t['_kode'] = a_kode_booking((int) $t['id_pemesanan'], $t['kode_booking'] ?? null);
     $t['_sisa'] = max((float) $t['total_tagihan'] - (float) $t['terbayar'], 0);
     $tagihanBelumLunas[] = $t;
 }
 
-// 2) Riwayat seluruh transaksi pembayaran (ringkas 5 kolom tanpa horizontal scroll).
-$sqlRiwayat = "SELECT b.*, p.id_pemesanan, p.total_tagihan, g.nama_lengkap, g.no_hp, k.nomor_kamar, k.kelas_kamar,
+// 2) Riwayat transaksi pembayaran
+$sqlRiwayat = "SELECT b.*, p.id_pemesanan, p.total_tagihan, g.nama_lengkap, k.nomor_kamar, k.kelas_kamar,
                       (SELECT COALESCE(SUM(b2.jml_bayar), 0) FROM pembayaran b2 WHERE b2.id_pemesanan = p.id_pemesanan AND b2.status_bayar = 'diterima') AS total_terbayar
                  FROM pembayaran b
                  JOIN pemesanan p ON p.id_pemesanan = b.id_pemesanan
@@ -54,60 +55,49 @@ $sqlRiwayat = "SELECT b.*, p.id_pemesanan, p.total_tagihan, g.nama_lengkap, g.no
                  JOIN kamar k ON k.id_kamar = p.id_kamar
                 ORDER BY b.id_pembayaran DESC";
 $riwayat = [];
-$hitung = [
-    'belum_lunas' => count($tagihanBelumLunas),
-    'menunggu'    => 0,
-    'diterima'    => 0,
-    'ditolak'     => 0,
-];
+$jmlMenunggu = 0;
+$jmlSemuaRiwayat = 0;
 foreach ($pdo->query($sqlRiwayat)->fetchAll() as $b) {
     $kdCab = a_cabang_kamar($b['nomor_kamar'], $b['id_cabang'] ?? null);
     if (!a_cocok_cabang($kdCab, $cabangAktif)) {
         continue;
     }
-    $kode = a_kode_booking((int) $b['id_pemesanan'], $b['kode_booking'] ?? null);
-    if ($kw !== '') {
-        $hay = mb_strtolower($b['nama_lengkap'] . ' ' . $b['no_hp'] . ' ' . $kode . ' kamar ' . $b['nomor_kamar']);
-        if (mb_strpos($hay, mb_strtolower($kw)) === false) {
-            continue;
-        }
+    if ($kw !== '' && mb_strpos(mb_strtolower($b['nama_lengkap']), mb_strtolower($kw)) === false) {
+        continue;
     }
-    $hitung[$b['status_bayar']] = ($hitung[$b['status_bayar']] ?? 0) + 1;
-    if ($status !== '' && $status !== 'belum_lunas' && $b['status_bayar'] !== $status) {
+    $jmlSemuaRiwayat++;
+    if ($b['status_bayar'] === 'menunggu') {
+        $jmlMenunggu++;
+    }
+    if ($status === 'menunggu' && $b['status_bayar'] !== 'menunggu') {
         continue;
     }
     $b['_cabang'] = $kdCab;
-    $b['_kode'] = $kode;
+    $b['_no_kamar'] = a_nomor_kamar_tampil($b['nomor_kamar'], $b['id_cabang'] ?? null);
+    $b['_kode'] = a_kode_booking((int) $b['id_pemesanan'], $b['kode_booking'] ?? null);
     $b['_sisa'] = max((float) $b['total_tagihan'] - (float) $b['total_terbayar'], 0);
     $riwayat[] = $b;
 }
-$totalRiwayat = $hitung['menunggu'] + $hitung['diterima'] + $hitung['ditolak'];
 
 require_once __DIR__ . '/../../includes/header.php';
 ?>
 <div class="page-header">
     <div>
         <h1 class="page-title">Tagihan &amp; Riwayat</h1>
-        <p class="page-subtitle">Pantau sisa tagihan sewa/DP, kirim pengingat tagih (maks. 1x sehari), dan cek riwayat pembayaran</p>
-    </div>
-    <div class="page-header-filters">
-        <?= a_filter_cabang($cabangAktif, 'list.php') ?>
+        <p class="page-subtitle">Pantau sisa tagihan sewa/DP, kirim pengingat tagih (maks. 1x sehari), dan cek riwayat pembayaran<?= $cabangAktif !== '' ? ' · ' . e(a_nama_cabang($cabangAktif)) : '' ?></p>
     </div>
 </div>
 
 <div class="toolbar">
     <?= a_chips([
-        ''            => 'Semua (' . ($hitung['belum_lunas'] + $totalRiwayat) . ')',
-        'belum_lunas' => 'Perlu Ditagih (' . $hitung['belum_lunas'] . ')',
-        'menunggu'    => 'Menunggu Verifikasi (' . $hitung['menunggu'] . ')',
-        'diterima'    => 'Terverifikasi (' . $hitung['diterima'] . ')',
-        'ditolak'     => 'Ditolak (' . $hitung['ditolak'] . ')',
+        ''            => 'Semua (' . (count($tagihanBelumLunas) + $jmlSemuaRiwayat) . ')',
+        'belum_lunas' => 'Perlu Ditagih (' . count($tagihanBelumLunas) . ')',
+        'menunggu'    => 'Menunggu Verifikasi (' . $jmlMenunggu . ')',
     ], $status) ?>
 
     <form method="get" action="list.php" class="toolbar-right">
         <?php if ($status !== ''): ?><input type="hidden" name="status" value="<?= e($status) ?>"><?php endif; ?>
-        <?php if ($cabangAktif !== ''): ?><input type="hidden" name="cabang" value="<?= e($cabangAktif) ?>"><?php endif; ?>
-        <label class="search"><?= a_ikon('search') ?><span class="sr-only">Cari penghuni atau kode booking</span><input type="search" name="q" value="<?= e($kw) ?>" placeholder="Nama, kamar, atau INV-BN..." autocomplete="off"></label>
+        <label class="search"><?= a_ikon('search') ?><span class="sr-only">Cari nama</span><input type="search" name="q" value="<?= e($kw) ?>" placeholder="Cari nama..." autocomplete="off"></label>
         <button type="submit" class="btn btn-primary btn-md">Cari</button>
     </form>
 </div>
@@ -141,7 +131,7 @@ require_once __DIR__ . '/../../includes/header.php';
                         <span class="booking-code-inline"><?= e($t['_kode']) ?></span>
                     </td>
                     <td class="cell-wrap">
-                        <?= a_orang($t['nama_lengkap'], 'Kamar ' . $t['nomor_kamar'] . ' · ' . a_nama_cabang($t['_cabang'])) ?>
+                        <?= a_orang($t['nama_lengkap'], 'Kamar ' . $t['_no_kamar'] . ' · ' . a_nama_cabang($t['_cabang'])) ?>
                     </td>
                     <td class="cell-wrap">
                         <span class="fw-600"><?= rupiah($t['_sisa']) ?></span>
@@ -200,7 +190,7 @@ require_once __DIR__ . '/../../includes/header.php';
                         <span class="booking-code-inline"><?= e($b['_kode']) ?></span>
                     </td>
                     <td class="cell-wrap">
-                        <?= a_orang($b['nama_lengkap'], 'Kamar ' . $b['nomor_kamar'] . ' · ' . a_nama_cabang($b['_cabang'])) ?>
+                        <?= a_orang($b['nama_lengkap'], 'Kamar ' . $b['_no_kamar'] . ' · ' . a_nama_cabang($b['_cabang'])) ?>
                     </td>
                     <td class="cell-wrap">
                         <span class="fw-600"><?= rupiah($b['jml_bayar']) ?></span>

@@ -27,7 +27,7 @@ require_once __DIR__ . '/../../includes/header.php';
     <form method="post" action="proses_edit.php" class="form-grid">
         <?= csrf_field() ?>
         <input type="hidden" name="id" value="<?= (int) $data['id_pengeluaran'] ?>">
-        <?= a_field_cabang($old['id_cabang'] ?? a_cabang_pengeluaran((int) $data['id_pengeluaran'], $data['id_cabang'] ?? null)) ?>
+        <?= a_field_cabang_terkunci(a_cabang_pengeluaran((int) $data['id_pengeluaran'], $data['id_cabang'] ?? null)) ?>
         <div class="field">
             <label class="field-label" for="tgl_pengeluaran">Tanggal</label>
             <input class="input" type="date" id="tgl_pengeluaran" name="tgl_pengeluaran" value="<?= e($old['tgl_pengeluaran'] ?? $data['tgl_pengeluaran']) ?>" required>

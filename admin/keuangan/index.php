@@ -6,6 +6,7 @@ wajib_role('pengelola');
 $judul_halaman = "Laporan Keuangan";
 
 $cabangAktif = a_cabang_aktif();
+$tab = ($_GET['tab'] ?? 'ringkasan') === 'kamar' ? 'kamar' : 'ringkasan';
 $bulan = $_GET['bulan'] ?? date('Y-m');
 if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $bulan)) {
     $bulan = date('Y-m');
@@ -14,7 +15,7 @@ $awal = $bulan . '-01';
 $akhir = date('Y-m-d', strtotime($awal . ' +1 month'));
 $periode = BULAN_INDO[(int) substr($bulan, 5, 2)] . ' ' . substr($bulan, 0, 4);
 
-// Ambil pembayaran diterima pada periode ini beserta kamar agar bisa difilter skala multi-cabang.
+// Ambil pembayaran diterima pada periode ini beserta kamar agar menyesuaikan cabang aktif dari Dashboard.
 $stmtBayar = $pdo->prepare(
     "SELECT b.jml_bayar, k.id_kamar, k.nomor_kamar, k.kelas_kamar
        FROM pembayaran b JOIN pemesanan p ON p.id_pemesanan = b.id_pemesanan JOIN kamar k ON k.id_kamar = p.id_kamar
@@ -35,7 +36,7 @@ foreach ($stmtBayar->fetchAll() as $row) {
     $idk = (int) $row['id_kamar'];
     if (!isset($grupKamar[$idk])) {
         $grupKamar[$idk] = [
-            'nomor_kamar' => $row['nomor_kamar'],
+            'nomor_kamar' => a_nomor_kamar_tampil($row['nomor_kamar'], $row['id_cabang'] ?? null),
             'kelas_kamar' => $row['kelas_kamar'],
             'cabang'      => $kdCab,
             'pendapatan'  => 0,
@@ -50,14 +51,11 @@ $stmtKeluar = $pdo->prepare(
 );
 $stmtKeluar->execute(['awal' => $awal, 'akhir' => $akhir]);
 $keluar = ['total' => 0, 'jumlah' => 0];
-$pengeluaran = [];
 foreach ($stmtKeluar->fetchAll() as $row) {
     $kdCab = a_cabang_pengeluaran((int) $row['id_pengeluaran'], $row['id_cabang'] ?? null);
     if (!a_cocok_cabang($kdCab, $cabangAktif)) {
         continue;
     }
-    $row['_cabang'] = $kdCab;
-    $pengeluaran[] = $row;
     $keluar['total'] += (float) $row['jml_biaya'];
     $keluar['jumlah']++;
 }
@@ -68,23 +66,26 @@ require_once __DIR__ . '/../../includes/header.php';
 <div class="page-header">
     <div>
         <h1 class="page-title">Laporan Keuangan</h1>
-        <p class="page-subtitle">Pendapatan, pengeluaran operasional, dan laba bersih skala multi-cabang · <?= e($periode) ?></p>
+        <p class="page-subtitle">Ringkasan keuangan kos · <?= e($periode) ?><?= $cabangAktif !== '' ? ' · ' . e(a_nama_cabang($cabangAktif)) : '' ?></p>
     </div>
-    <div class="page-header-filters">
-        <?= a_filter_cabang($cabangAktif, 'index.php') ?>
-        <a class="btn btn-primary btn-md" href="../pengeluaran/tambah.php<?= $cabangAktif !== '' ? '?cabang=' . urlencode($cabangAktif) : '' ?>">+ Catat Pengeluaran</a>
+    <div class="page-actions">
+        <a class="btn btn-primary btn-md" href="../pengeluaran/tambah.php">+ Tambah Pengeluaran</a>
     </div>
 </div>
 <?= a_subnav([
-    'ringkasan'   => ['Ringkasan Laba Rugi', 'index.php?bulan=' . urlencode($bulan)],
+    'ringkasan'   => ['Ringkasan Laba Rugi', 'index.php?tab=ringkasan&bulan=' . urlencode($bulan)],
     'pengeluaran' => ['Kelola Pengeluaran Operasional', '../pengeluaran/list.php?bulan=' . urlencode($bulan)],
-], 'ringkasan') ?>
+    'kamar'       => ['Pendapatan Kotor per Kamar', 'index.php?tab=kamar&bulan=' . urlencode($bulan)],
+], $tab) ?>
 <form method="get" action="index.php" class="search-form">
-    <?php if ($cabangAktif !== ''): ?><input type="hidden" name="cabang" value="<?= e($cabangAktif) ?>"><?php endif; ?>
+    <input type="hidden" name="tab" value="<?= e($tab) ?>">
     <div class="field"><label class="field-label" for="bulan">Periode Bulan</label><input class="input" type="month" id="bulan" name="bulan" value="<?= e($bulan) ?>"></div>
     <button type="submit" class="btn btn-primary btn-md">Tampilkan</button>
 </form>
-<section class="stats stats-3" aria-label="Ringkasan keuangan">
+
+<?php if ($tab === 'ringkasan'): ?>
+<!-- Tab 1: Ringkasan Laba Rugi (Hanya menampilkan kartu Pendapatan Kotor, Total Pengeluaran, dan Pendapatan Bersih) -->
+<section class="stats stats-3" aria-label="Ringkasan laba rugi">
     <div class="card stat stat-money"><div class="stat-top"><span class="icon-box icon-box-sm tone-green"><?= a_ikon('trending-up') ?></span><p class="stat-label">Pendapatan Kotor</p></div>
         <p class="stat-value"><?= rupiah($kotor['total']) ?></p><p class="stat-note"><?= (int) $kotor['jumlah'] ?> pembayaran diterima<?= $cabangAktif !== '' ? ' · ' . e(a_nama_cabang($cabangAktif)) : '' ?></p></div>
     <div class="card stat stat-money"><div class="stat-top"><span class="icon-box icon-box-sm tone-red"><?= a_ikon('trending-down') ?></span><p class="stat-label">Total Pengeluaran</p></div>
@@ -92,42 +93,30 @@ require_once __DIR__ . '/../../includes/header.php';
     <div class="card stat stat-money"><div class="stat-top"><span class="icon-box icon-box-sm tone-blue"><?= a_ikon('wallet') ?></span><p class="stat-label">Pendapatan Bersih</p></div>
         <p class="stat-value <?= $bersih < 0 ? 'text-negative' : 'stat-value-primary' ?>"><?= rupiah($bersih) ?></p><p class="stat-note">Pendapatan kotor &minus; pengeluaran</p></div>
 </section>
+<?php else: ?>
+<!-- Tab 3: Pendapatan Kotor per Kamar -->
 <div class="card">
-    <div class="card-head card-head-bar"><h2 class="card-title">Pendapatan Kotor per Kamar</h2></div>
+    <div class="card-head card-head-bar">
+        <h2 class="card-title">Pendapatan Kotor per Kamar · <?= e($periode) ?></h2>
+    </div>
     <div class="table-wrap">
         <table class="table">
             <thead><tr><th>Kamar &amp; Cabang</th><th>Tipe Kamar</th><th>Pendapatan</th></tr></thead>
             <tbody>
             <?php if (empty($perKamar)): ?>
-                <tr class="table-empty"><td colspan="3">Belum ada pendapatan pada periode dan cabang ini.</td></tr>
+                <tr class="table-empty"><td colspan="3">Belum ada pendapatan kamar pada periode ini.</td></tr>
             <?php else: foreach ($perKamar as $r): ?>
                 <tr>
                     <td class="cell-wrap"><span class="fw-600">Kamar <?= e($r['nomor_kamar']) ?></span><span class="col-sub"><?= e(a_nama_cabang($r['cabang'])) ?></span></td>
                     <td class="cell-wrap"><?= e($r['kelas_kamar']) ?></td>
                     <td class="nowrap fw-600"><?= rupiah($r['pendapatan']) ?></td>
                 </tr>
-            <?php endforeach; endif; ?>
-            </tbody>
-        </table>
-    </div>
-</div>
-<div class="card">
-    <div class="card-head card-head-bar"><h2 class="card-title">Pengeluaran Operasional</h2><a class="link" href="../pengeluaran/list.php<?= $cabangAktif !== '' ? '?cabang=' . urlencode($cabangAktif) : '' ?>">Kelola Pengeluaran &rarr;</a></div>
-    <div class="table-wrap">
-        <table class="table table-keuangan">
-            <thead><tr><th>Tanggal</th><th>Cabang &amp; Kategori</th><th>Keterangan</th><th>Nominal</th></tr></thead>
-            <tbody>
-            <?php if (empty($pengeluaran)): ?>
-                <tr class="table-empty"><td colspan="4">Belum ada pengeluaran pada periode dan cabang ini.</td></tr>
-            <?php else: foreach ($pengeluaran as $r): ?>
-                <tr><td class="nowrap"><?= tgl_indo($r['tgl_pengeluaran']) ?></td>
-                    <td class="cell-wrap"><span class="fw-600"><?= e($r['kategori']) ?></span><span class="col-sub"><?= e(a_nama_cabang($r['_cabang'])) ?></span></td>
-                    <td class="cell-wrap"><?= e($r['deskripsi_pengeluaran']) ?></td><td class="nowrap"><?= rupiah($r['jml_biaya']) ?></td></tr>
             <?php endforeach; ?>
-                <tr class="row-total"><th colspan="3">Total Pengeluaran</th><th><?= rupiah($keluar['total']) ?></th></tr>
+                <tr class="row-total"><th colspan="2">Total Pendapatan Kotor</th><th><?= rupiah($kotor['total']) ?></th></tr>
             <?php endif; ?>
             </tbody>
         </table>
     </div>
 </div>
+<?php endif; ?>
 <?php require_once __DIR__ . '/../../includes/footer.php'; ?>

@@ -39,6 +39,8 @@ if ($p['id_pemesanan_asal']) {
 }
 
 $kdCabang = a_cabang_kamar($p['nomor_kamar'], $p['id_cabang'] ?? null);
+$noKamarTampil = a_nomor_kamar_tampil($p['nomor_kamar'], $p['id_cabang'] ?? null);
+$noKamarAsalTampil = $asal ? a_nomor_kamar_tampil($asal['nomor_kamar'], $asal['id_cabang'] ?? null) : '';
 $infoCabang = a_daftar_cabang()[$kdCabang] ?? ['lengkap' => 'Kos Bu Nining 1', 'alamat' => 'Malang'];
 $kodeBooking = a_kode_booking((int) $p['id_pemesanan'], $p['kode_booking'] ?? null);
 $isPindahKamar = $asal && $asal['nomor_kamar'] !== $p['nomor_kamar'];
@@ -49,7 +51,7 @@ require_once __DIR__ . '/../../includes/header.php';
     <div>
         <a class="back-link" href="list.php">&larr; Kembali ke Reservasi &amp; Verifikasi</a>
         <h1 class="page-title">Detail Reservasi &amp; Verifikasi</h1>
-        <p class="page-subtitle"><?= e($p['nama_lengkap']) ?> &middot; <?= e($infoCabang['lengkap']) ?> &middot; Kamar <?= e($p['nomor_kamar']) ?></p>
+        <p class="page-subtitle"><?= e($p['nama_lengkap']) ?> &middot; <?= e($infoCabang['lengkap']) ?> &middot; Kamar <?= e($noKamarTampil) ?></p>
     </div>
     <div class="page-actions" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
         <?php if ($isPindahKamar): ?>
@@ -74,8 +76,8 @@ require_once __DIR__ . '/../../includes/header.php';
             </span>
         </div>
         <p class="table-note" style="margin-top:6px">
-            Lokasi: <strong><?= e($infoCabang['lengkap']) ?></strong> (<?= e($infoCabang['alamat']) ?>) &middot; Kamar <strong><?= e($p['nomor_kamar']) ?></strong> (<?= e($p['kelas_kamar']) ?>)
-            <?php if ($asal): ?> &middot; <em>Lanjutan dari Kamar <?= e($asal['nomor_kamar']) ?></em><?php endif; ?>
+            Lokasi: <strong><?= e($infoCabang['lengkap']) ?></strong> (<?= e($infoCabang['alamat']) ?>) &middot; Kamar <strong><?= e($noKamarTampil) ?></strong> (<?= e($p['kelas_kamar']) ?>)
+            <?php if ($asal): ?> &middot; <em>Lanjutan dari Kamar <?= e($noKamarAsalTampil) ?></em><?php endif; ?>
         </p>
     </div>
     <div>

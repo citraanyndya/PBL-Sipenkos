@@ -202,4 +202,31 @@
 
     initTombolTagih();
     initStatusKtp();
+
+    // 5. Dropdown Status Kamar pada Kelola Data Kamar (Tersedia / Renovasi / Menunggak)
+    function initDropdownStatusKamar() {
+        var petaStatus = bacaJson('status_kamar_kelola', {});
+        document.querySelectorAll('select[data-kamar-status-id]').forEach(function (sel) {
+            var id = sel.getAttribute('data-kamar-status-id');
+            if (id && petaStatus[id] && ['tersedia', 'renovasi', 'menunggak'].indexOf(petaStatus[id]) !== -1) {
+                sel.value = petaStatus[id];
+            }
+            sel.setAttribute('data-tone', sel.value);
+            sel.addEventListener('change', function () {
+                var val = sel.value;
+                sel.setAttribute('data-tone', val);
+                if (id) {
+                    var terbaru = bacaJson('status_kamar_kelola', {});
+                    terbaru[id] = val;
+                    simpanJson('status_kamar_kelola', terbaru);
+                }
+                var noLabel = sel.getAttribute('data-kamar-label') || 'Kamar';
+                var teks = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : val;
+                if (window.App && window.App.toast) {
+                    window.App.toast('Status ' + noLabel + ' diubah menjadi ' + teks + '.');
+                }
+            });
+        });
+    }
+    initDropdownStatusKamar();
 })();

@@ -6,7 +6,7 @@ wajib_role('pengelola');
 $judul_halaman = "Data Kamar";
 
 $cabangAktif = a_cabang_aktif();
-$semuaKamar = $pdo->query("SELECT nomor_kamar, kelas_kamar, harga_sewa, status_kamar FROM kamar ORDER BY nomor_kamar")->fetchAll();
+$semuaKamar = $pdo->query("SELECT id_kamar, nomor_kamar, kelas_kamar, harga_sewa, status_kamar FROM kamar ORDER BY nomor_kamar")->fetchAll();
 $grup = [];
 foreach ($semuaKamar as $km) {
     $kdCab = a_cabang_kamar($km['nomor_kamar'], $km['id_cabang'] ?? null);
@@ -15,7 +15,15 @@ foreach ($semuaKamar as $km) {
     }
     $kl = $km['kelas_kamar'];
     if (!isset($grup[$kl])) {
-        $grup[$kl] = ['kelas_kamar' => $kl, 'harga' => (float) $km['harga_sewa'], 'total' => 0, 'terisi' => 0, 'ditahan' => 0, 'kosong' => 0];
+        $grup[$kl] = [
+            'id_kamar_wakil' => (int) $km['id_kamar'],
+            'kelas_kamar'    => $kl,
+            'harga'          => (float) $km['harga_sewa'],
+            'total'          => 0,
+            'terisi'         => 0,
+            'ditahan'        => 0,
+            'kosong'         => 0,
+        ];
     }
     $grup[$kl]['harga'] = min($grup[$kl]['harga'], (float) $km['harga_sewa']);
     $grup[$kl]['total']++;
@@ -39,11 +47,7 @@ require_once __DIR__ . '/../../includes/header.php';
 <div class="page-header">
     <div>
         <h1 class="page-title">Data Kamar</h1>
-        <p class="page-subtitle">Pantau ketersediaan kamar, kelola daftar unit, dan atur fasilitas kos per cabang</p>
-    </div>
-    <div class="page-header-filters">
-        <?= a_filter_cabang($cabangAktif, 'monitor.php') ?>
-        <a class="btn btn-primary btn-md" href="tambah.php">+ Tambah Kamar</a>
+        <p class="page-subtitle">Pantau ketersediaan kamar, kelola daftar unit, dan atur fasilitas kos<?= $cabangAktif !== '' ? ' · ' . e(a_nama_cabang($cabangAktif)) : '' ?></p>
     </div>
 </div>
 <?= a_subnav([
@@ -60,7 +64,6 @@ require_once __DIR__ . '/../../includes/header.php';
 <div class="card">
     <div class="card-head card-head-bar">
         <h2 class="card-title">Ketersediaan per Tipe Kamar<?= $cabangAktif !== '' ? ' · ' . e(a_nama_cabang($cabangAktif)) : '' ?></h2>
-        <a class="btn btn-secondary btn-sm" href="list.php<?= $cabangAktif !== '' ? '?cabang=' . urlencode($cabangAktif) : '' ?>">Kelola Unit Kamar</a>
     </div>
     <div class="table-wrap">
         <table class="table">
@@ -77,7 +80,7 @@ require_once __DIR__ . '/../../includes/header.php';
                         <span class="col-sub"><?= (int) $t['terisi'] ?> terisi · <?= (int) $t['ditahan'] ?> ditahan · <?= (int) $t['kosong'] ?> kosong</span>
                     </td>
                     <td><?= $t['kosong'] > 0 ? a_badge('tersedia', 'Tersedia · sisa ' . (int) $t['kosong']) : a_badge('ditolak', 'Penuh') ?></td>
-                    <td><div class="row-actions"><a class="btn btn-secondary btn-sm" href="list.php?q=<?= urlencode($t['kelas_kamar']) ?><?= $cabangAktif !== '' ? '&cabang=' . urlencode($cabangAktif) : '' ?>">Lihat Unit</a></div></td>
+                    <td><div class="row-actions"><a class="btn btn-secondary btn-sm" href="edit.php?id=<?= (int) $t['id_kamar_wakil'] ?>">Edit</a></div></td>
                 </tr>
             <?php endforeach; endif; ?>
             </tbody>

@@ -17,7 +17,7 @@ require_once __DIR__ . '/../../includes/header.php';
 <div class="card card-pad form-card">
     <form method="post" action="proses_tambah.php" enctype="multipart/form-data" class="form-grid">
         <?= csrf_field() ?>
-        <?= a_field_cabang(a_cabang_aktif() ?: 'cabang-1') ?>
+        <?= a_field_cabang_terkunci() ?>
         <div class="field"><label class="field-label" for="nomor_kamar">Nomor Kamar</label>
             <input class="input" type="text" id="nomor_kamar" name="nomor_kamar" maxlength="10" required></div>
         <div class="field"><label class="field-label" for="kelas_kamar">Tipe Kamar</label>

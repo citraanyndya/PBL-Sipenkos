@@ -116,10 +116,7 @@ require_once __DIR__ . '/../../includes/header.php';
 <div class="page-header">
     <div>
         <h1 class="page-title">Reservasi &amp; Verifikasi</h1>
-        <p class="page-subtitle">Pusat pengajuan penghuni baru, perpanjangan sewa, serta verifikasi bukti bayar &amp; KTP</p>
-    </div>
-    <div class="page-header-filters">
-        <?= a_filter_cabang($cabangAktif, 'list.php') ?>
+        <p class="page-subtitle">Pusat pengajuan penghuni baru, perpanjangan sewa, serta verifikasi bukti bayar &amp; KTP<?= $cabangAktif !== '' ? ' · ' . e(a_nama_cabang($cabangAktif)) : '' ?></p>
     </div>
 </div>
 
@@ -136,7 +133,6 @@ require_once __DIR__ . '/../../includes/header.php';
 
         <form method="get" action="list.php" class="toolbar-right">
             <?php if ($filterStatus !== ''): ?><input type="hidden" name="status" value="<?= e($filterStatus) ?>"><?php endif; ?>
-            <?php if ($cabangAktif !== ''): ?><input type="hidden" name="cabang" value="<?= e($cabangAktif) ?>"><?php endif; ?>
             <select name="jenis" class="select" data-auto-submit aria-label="Filter jenis pengajuan" style="height:40px;width:auto">
                 <option value=""<?= $jenis === '' ? ' selected' : '' ?>>Semua Jenis</option>
                 <option value="baru"<?= $jenis === 'baru' ? ' selected' : '' ?>>Penghuni Baru</option>
@@ -169,6 +165,7 @@ require_once __DIR__ . '/../../includes/header.php';
                 <?php else: foreach ($daftar as $r):
                     $isPerpanjangan = !empty($r['id_pemesanan_asal']);
                     $isPindahKamar = $isPerpanjangan && !empty($r['nomor_kamar_asal']) && $r['nomor_kamar_asal'] !== $r['nomor_kamar'];
+                    $noKamarTampil = a_nomor_kamar_tampil($r['nomor_kamar'], $r['id_cabang'] ?? null);
                 ?>
                     <tr>
                         <td class="nowrap">
@@ -188,7 +185,7 @@ require_once __DIR__ . '/../../includes/header.php';
                             </div>
                         </td>
                         <td class="cell-wrap">
-                            <span class="fw-600">Kamar <?= e($r['nomor_kamar']) ?></span> · <?= (int) $r['durasi_bulan'] ?> bln
+                            <span class="fw-600">Kamar <?= e($noKamarTampil) ?></span> · <?= (int) $r['durasi_bulan'] ?> bln
                             <span class="col-sub"><?= e(a_nama_cabang($r['_cabang'])) ?> &middot; <?= e($r['kelas_kamar']) ?></span>
                         </td>
                         <td class="cell-wrap">

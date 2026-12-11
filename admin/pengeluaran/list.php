@@ -34,22 +34,21 @@ require_once __DIR__ . '/../../includes/header.php';
 <div class="page-header">
     <div>
         <h1 class="page-title">Laporan Keuangan</h1>
-        <p class="page-subtitle">Catat dan kelola pengeluaran operasional per cabang kos</p>
+        <p class="page-subtitle">Tabel pengeluaran operasional kos<?= $cabangAktif !== '' ? ' · ' . e(a_nama_cabang($cabangAktif)) : '' ?></p>
     </div>
-    <div class="page-header-filters">
-        <?= a_filter_cabang($cabangAktif, 'list.php') ?>
-        <a class="btn btn-primary btn-md" href="tambah.php<?= $cabangAktif !== '' ? '?cabang=' . urlencode($cabangAktif) : '' ?>">+ Catat Pengeluaran</a>
+    <div class="page-actions">
+        <a class="btn btn-primary btn-md" href="tambah.php">+ Tambah Pengeluaran</a>
     </div>
 </div>
 <?= a_subnav([
-    'ringkasan'   => ['Ringkasan Laba Rugi', '../keuangan/index.php' . ($bulan !== '' ? '?bulan=' . urlencode($bulan) : '')],
+    'ringkasan'   => ['Ringkasan Laba Rugi', '../keuangan/index.php?tab=ringkasan' . ($bulan !== '' ? '&bulan=' . urlencode($bulan) : '')],
     'pengeluaran' => ['Kelola Pengeluaran Operasional', 'list.php' . ($bulan !== '' ? '?bulan=' . urlencode($bulan) : '')],
+    'kamar'       => ['Pendapatan Kotor per Kamar', '../keuangan/index.php?tab=kamar' . ($bulan !== '' ? '&bulan=' . urlencode($bulan) : '')],
 ], 'pengeluaran') ?>
 <form method="get" action="list.php" class="search-form">
-    <?php if ($cabangAktif !== ''): ?><input type="hidden" name="cabang" value="<?= e($cabangAktif) ?>"><?php endif; ?>
     <div class="field"><label class="field-label" for="bulan">Filter Bulan</label><input class="input" type="month" id="bulan" name="bulan" value="<?= e($bulan) ?>"></div>
     <button type="submit" class="btn btn-primary btn-md">Tampilkan</button>
-    <?php if ($bulan !== ''): ?><a class="btn btn-secondary btn-md" href="list.php<?= $cabangAktif !== '' ? '?cabang=' . urlencode($cabangAktif) : '' ?>">Reset Bulan</a><?php endif; ?>
+    <?php if ($bulan !== ''): ?><a class="btn btn-secondary btn-md" href="list.php">Reset Bulan</a><?php endif; ?>
 </form>
 <div class="card">
     <div class="table-wrap">

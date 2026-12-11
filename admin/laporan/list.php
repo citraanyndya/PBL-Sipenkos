@@ -51,10 +51,7 @@ require_once __DIR__ . '/../../includes/header.php';
 <div class="page-header">
     <div>
         <h1 class="page-title">Laporan Kerusakan</h1>
-        <p class="page-subtitle">Laporan kerusakan fasilitas yang dikirim penghuni per cabang kos</p>
-    </div>
-    <div class="page-header-filters">
-        <?= a_filter_cabang($cabangAktif, 'list.php') ?>
+        <p class="page-subtitle">Laporan kerusakan fasilitas yang dikirim penghuni<?= $cabangAktif !== '' ? ' · ' . e(a_nama_cabang($cabangAktif)) : '' ?></p>
     </div>
 </div>
 <div class="list-section">
@@ -67,7 +64,6 @@ require_once __DIR__ . '/../../includes/header.php';
         ], $status) ?>
         <form method="get" action="list.php" class="toolbar-right">
             <?php if ($status !== ''): ?><input type="hidden" name="status" value="<?= e($status) ?>"><?php endif; ?>
-            <?php if ($cabangAktif !== ''): ?><input type="hidden" name="cabang" value="<?= e($cabangAktif) ?>"><?php endif; ?>
             <label class="search"><?= a_ikon('search') ?><span class="sr-only">Cari penghuni / kamar / isi laporan</span><input type="search" name="q" value="<?= e($kw) ?>" placeholder="Cari penghuni atau kamar..." autocomplete="off"></label>
             <button type="submit" class="btn btn-primary btn-md">Cari</button>
         </form>
@@ -79,11 +75,13 @@ require_once __DIR__ . '/../../includes/header.php';
                 <tbody>
                 <?php if (empty($daftar)): ?>
                     <tr class="table-empty"><td colspan="5"><?= a_ikon('search') ?>Belum ada laporan kerusakan.</td></tr>
-                <?php else: foreach ($daftar as $r): ?>
+                <?php else: foreach ($daftar as $r):
+                    $noKamarLap = a_nomor_kamar_tampil($r['nomor_kamar'], $r['id_cabang'] ?? null);
+                ?>
                     <?php [$kategori, $judul, ] = fe_pecah_laporan($r['deskripsi_laporan']); ?>
                     <tr>
                         <td class="nowrap"><?= tgl_indo($r['tgl_laporan']) ?></td>
-                        <td class="cell-wrap"><?= a_orang($r['nama_lengkap'], 'Kamar ' . $r['nomor_kamar'] . ' · ' . a_nama_cabang($r['_cabang'])) ?></td>
+                        <td class="cell-wrap"><?= a_orang($r['nama_lengkap'], 'Kamar ' . $noKamarLap . ' · ' . a_nama_cabang($r['_cabang'])) ?></td>
                         <td class="cell-wrap"><span class="fw-600"><?= e($judul) ?></span><span class="col-sub"><?= e($kategori) ?><?= $r['foto_kerusakan'] ? ' &middot; ada foto' : '' ?></span></td>
                         <td><?= a_badge($r['status_laporan']) ?></td>
                         <td><div class="row-actions">

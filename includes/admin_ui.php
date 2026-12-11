@@ -29,15 +29,43 @@ function a_daftar_cabang(): array
     ];
 }
 
-/** Ambil kode cabang yang sedang dipilih pada filter URL (?cabang=...). */
-function a_cabang_aktif(): string
+/** Cek apakah akun yang login terikat pada satu cabang khusus (Admin Cabang) atau Super Admin (semua cabang). */
+function a_adalah_super_admin(): bool
 {
-    $c = isset($_GET['cabang']) && is_string($_GET['cabang']) ? trim($_GET['cabang']) : '';
-    $daftar = a_daftar_cabang();
-    return isset($daftar[$c]) ? $c : '';
+    // Jika nanti backend mengisi $_SESSION['id_cabang'] untuk admin cabang tertentu, otomatis terkunci ke cabang tsb.
+    return empty($_SESSION['id_cabang']);
 }
 
-/** Petakan nomor kamar / data baris ke kode cabang (memakai kolom DB bila sudah tersedia dari backend). */
+/**
+ * Ambil kode cabang aktif secara global di panel Admin.
+ * Sesuai revisi: filter cabang HANYA ditaruh di Dashboard. Saat dipilih di Dashboard (?cabang=...),
+ * pilihan disimpan ke $_SESSION['admin_cabang_aktif'] dan diikuti otomatis oleh seluruh menu Admin.
+ */
+function a_cabang_aktif(): string
+{
+    $daftar = a_daftar_cabang();
+
+    // 1. Bila akun merupakan Admin Cabang (bukan Super Admin), kunci ke cabang akunnya.
+    if (!empty($_SESSION['id_cabang']) && isset($daftar[$_SESSION['id_cabang']])) {
+        $_SESSION['admin_cabang_aktif'] = $_SESSION['id_cabang'];
+        return $_SESSION['id_cabang'];
+    }
+
+    // 2. Bila Super Admin mengganti filter cabang (dari Dashboard), perbarui session global.
+    if (isset($_GET['cabang']) && is_string($_GET['cabang'])) {
+        $req = trim($_GET['cabang']);
+        if ($req === '' || $req === 'semua') {
+            $_SESSION['admin_cabang_aktif'] = '';
+        } elseif (isset($daftar[$req])) {
+            $_SESSION['admin_cabang_aktif'] = $req;
+        }
+    }
+
+    $tersimpan = $_SESSION['admin_cabang_aktif'] ?? '';
+    return isset($daftar[$tersimpan]) ? $tersimpan : '';
+}
+
+/** Petakan nomor kamar database ke kode cabang (memakai kolom DB bila sudah tersedia dari backend). */
 function a_cabang_kamar(?string $nomorKamar, ?string $cabangDb = null): string
 {
     $daftar = a_daftar_cabang();
@@ -55,6 +83,28 @@ function a_cabang_kamar(?string $nomorKamar, ?string $cabangDb = null): string
         return 'cabang-3';
     }
     return 'cabang-1';
+}
+
+/**
+ * Nomor kamar lokal per cabang (setiap cabang selalu mulai dari Kamar 1, tidak meneruskan Kamar 09 / 15).
+ * Jika backend nanti sudah menyimpan nomor per cabang di kolom nomor_kamar_cabang, otomatis dipakai.
+ */
+function a_nomor_kamar_tampil(?string $nomorKamar, ?string $cabangDb = null): string
+{
+    $no = (int) preg_replace('/\D+/', '', (string) $nomorKamar);
+    if ($no <= 0) {
+        return (string) $nomorKamar;
+    }
+    if ($cabangDb !== null && $cabangDb !== '') {
+        return (string) $no;
+    }
+    if ($no >= 1 && $no <= 8) {
+        return (string) $no;          // Cabang 1: 1..8
+    }
+    if ($no >= 9 && $no <= 14) {
+        return (string) ($no - 8);    // Cabang 2: 1..6 (bukan 09..14)
+    }
+    return (string) ($no - 14);       // Cabang 3: 1..6 (bukan 15..20)
 }
 
 /** Petakan ID pengeluaran ke cabang dummy bila kolom cabang dari backend belum tersedia. */
@@ -91,22 +141,28 @@ function a_kode_booking(int $idPemesanan, ?string $kodeDb = null): string
     return sprintf('INV-BN-%04d', $idPemesanan);
 }
 
-/** Dropdown filter cabang kos (mempertahankan query GET lain dan auto-submit via integrasi.js). */
-function a_filter_cabang(?string $aktif = null, string $action = ''): string
+/**
+ * Dropdown filter cabang kos KHUSUS di Dashboard.
+ * Untuk Super Admin: bisa memilih Semua Cabang atau cabang tertentu (tersimpan ke session untuk seluruh menu).
+ * Untuk Admin Cabang: terkunci pada cabangnya sendiri.
+ */
+function a_filter_cabang(?string $aktif = null, string $action = 'index.php'): string
 {
     $aktif = $aktif ?? a_cabang_aktif();
     $daftar = a_daftar_cabang();
-    $out = '<form method="get"' . ($action !== '' ? ' action="' . e($action) . '"' : '') . ' class="branch-filter-form">';
-    foreach ($_GET as $k => $v) {
-        if ($k === 'cabang' || !is_string($v) || $v === '') {
-            continue;
-        }
-        $out .= '<input type="hidden" name="' . e((string) $k) . '" value="' . e($v) . '">';
+
+    if (!a_adalah_super_admin()) {
+        $nama = isset($daftar[$aktif]) ? $daftar[$aktif]['nama'] : 'Cabang Terkunci';
+        return '<div class="branch-select-wrap is-locked-branch" title="Akun Admin Cabang terkunci pada lokasi ini">'
+            . '<span class="branch-select-prefix">' . a_ikon('door-open') . '<span>Admin Cabang:</span></span>'
+            . '<strong style="font-size:14px;padding-right:6px">' . e($nama) . '</strong></div>';
     }
-    $out .= '<label class="branch-select-wrap" aria-label="Filter lokasi cabang kos">';
-    $out .= '<span class="branch-select-prefix">' . a_ikon('door-open') . '<span>Lokasi:</span></span>';
+
+    $out = '<form method="get"' . ($action !== '' ? ' action="' . e($action) . '"' : '') . ' class="branch-filter-form">';
+    $out .= '<label class="branch-select-wrap" aria-label="Pilih lokasi cabang kos untuk seluruh menu">';
+    $out .= '<span class="branch-select-prefix">' . a_ikon('door-open') . '<span>Cabang Aktif:</span></span>';
     $out .= '<select name="cabang" class="select select-cabang" data-auto-submit>';
-    $out .= '<option value=""' . ($aktif === '' ? ' selected' : '') . '>Semua Cabang (3 Lokasi)</option>';
+    $out .= '<option value="semua"' . ($aktif === '' ? ' selected' : '') . '>Semua Cabang (Super Admin)</option>';
     foreach ($daftar as $kode => $info) {
         $out .= '<option value="' . e($kode) . '"' . ($aktif === $kode ? ' selected' : '') . '>' . e($info['nama']) . '</option>';
     }
@@ -116,31 +172,30 @@ function a_filter_cabang(?string $aktif = null, string $action = ''): string
     return $out;
 }
 
-/** Field <select> cabang kos untuk form tambah/edit data (kamar, pengeluaran, dll.). */
-function a_field_cabang(string $terpilih = 'cabang-1', string $name = 'id_cabang'): string
+/** Field cabang kos yang DIKUNCI (readonly/disabled) mengikuti cabang aktif Dashboard (mis. untuk Tambah Pengeluaran). */
+function a_field_cabang_terkunci(?string $kodeCabang = null, string $name = 'id_cabang'): string
 {
     $daftar = a_daftar_cabang();
-    if (!isset($daftar[$terpilih])) {
-        $terpilih = 'cabang-1';
-    }
-    $out = '<div class="field"><label class="field-label" for="' . e($name) . '">Cabang / Lokasi Kos</label>';
-    $out .= '<select class="select" id="' . e($name) . '" name="' . e($name) . '">';
-    foreach ($daftar as $kode => $info) {
-        $out .= '<option value="' . e($kode) . '"' . ($terpilih === $kode ? ' selected' : '') . '>' . e($info['lengkap'] . ' — ' . $info['alamat']) . '</option>';
-    }
-    $out .= '</select></div>';
+    $aktif = $kodeCabang !== null && $kodeCabang !== '' ? $kodeCabang : a_cabang_aktif();
+    $kunciKode = isset($daftar[$aktif]) ? $aktif : 'cabang-1';
+    $labelTampil = isset($daftar[$aktif])
+        ? ($daftar[$aktif]['lengkap'] . ' — ' . $daftar[$aktif]['alamat'])
+        : ($daftar['cabang-1']['lengkap'] . ' (Mengikuti Cabang Dashboard)');
+
+    $out = '<div class="field">';
+    $out .= '<label class="field-label" for="' . e($name) . '_tampil">Cabang / Lokasi Kos (Terkunci mengikuti Dashboard)</label>';
+    $out .= '<input type="hidden" name="' . e($name) . '" value="' . e($kunciKode) . '">';
+    $out .= '<input class="input input-locked" type="text" id="' . e($name) . '_tampil" value="' . e($labelTampil) . '" readonly tabindex="-1">';
+    $out .= '<span class="field-hint">Untuk mengganti cabang, ubah pilihan cabang pada halaman Dashboard.</span>';
+    $out .= '</div>';
     return $out;
 }
 
-/** Sub-navigasi tab antar halaman dalam satu kelompok menu (menghindari menu sidebar ganda). */
+/** Sub-navigasi tab antar halaman dalam satu kelompok menu (cabang aktif sudah tersimpan di session). */
 function a_subnav(array $items, string $aktifKey): string
 {
-    $cabang = a_cabang_aktif();
     $out = '<nav class="subnav-tabs" aria-label="Sub-menu halaman">';
     foreach ($items as $key => [$label, $href]) {
-        if ($cabang !== '' && strpos($href, 'cabang=') === false) {
-            $href .= (strpos($href, '?') === false ? '?' : '&') . 'cabang=' . urlencode($cabang);
-        }
         $aktif = $key === $aktifKey;
         $out .= '<a href="' . e($href) . '" class="subnav-tab' . ($aktif ? ' is-active' : '') . '"' . ($aktif ? ' aria-current="page"' : '') . '>' . e($label) . '</a>';
     }

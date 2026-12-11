@@ -17,7 +17,7 @@ require_once __DIR__ . '/../../includes/header.php';
 <div class="card card-pad form-card">
     <form method="post" action="proses_tambah.php" class="form-grid">
         <?= csrf_field() ?>
-        <?= a_field_cabang($old['id_cabang'] ?? (a_cabang_aktif() ?: 'cabang-1')) ?>
+        <?= a_field_cabang_terkunci() ?>
         <div class="field">
             <label class="field-label" for="tgl_pengeluaran">Tanggal</label>
             <input class="input" type="date" id="tgl_pengeluaran" name="tgl_pengeluaran" value="<?= e($old['tgl_pengeluaran'] ?? date('Y-m-d')) ?>" required>
