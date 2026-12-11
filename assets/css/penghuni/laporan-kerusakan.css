@@ -134,8 +134,12 @@
 }
 
 .filter-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     min-height: 40px;
     padding: 0 18px;
+    text-decoration: none;
 
     color: #475569;
     font: inherit;
