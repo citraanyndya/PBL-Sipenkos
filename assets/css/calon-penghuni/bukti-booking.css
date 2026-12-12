@@ -1,0 +1,142 @@
+/* ==========================================================================
+   Bukti Booking / Invoice
+   ========================================================================== */
+
+.bb-wrap {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.bb-card {
+  background: #fff;
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  padding: 28px;
+}
+
+/* Header & Kode Booking */
+.bb-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+  border-bottom: 2px dashed var(--border-color);
+  padding-bottom: 18px;
+  margin-bottom: 18px;
+}
+
+.bb-brand {
+  font-weight: 700;
+  color: var(--primary-blue);
+  font-size: 18px;
+}
+
+.bb-sub {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.bb-kode-label {
+  font-size: 12px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.bb-kode {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--text-dark);
+}
+
+/* Status Badge */
+.bb-status {
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-weight: 600;
+  margin-bottom: 18px;
+}
+
+.bb-status.sah {
+  background: var(--badge-green-bg);
+  color: var(--badge-green-text);
+}
+
+.bb-status.tunggu {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.bb-status.batal {
+  background: var(--badge-red-bg);
+  color: var(--badge-red-text);
+}
+
+/* Rincian Baris */
+.bb-rows > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 9px 0;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.bb-rows span:first-child {
+  color: var(--text-muted);
+}
+
+.bb-rows span:last-child {
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+/* Informasi Kunci & Langkah */
+.bb-kunci {
+  margin-top: 18px;
+  padding: 14px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+.bb-langkah {
+  margin: 16px 0 0 18px;
+  color: var(--text-dark);
+  font-size: 14px;
+}
+
+.bb-langkah li {
+  margin-bottom: 4px;
+}
+
+/* Tombol Aksi */
+.bb-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 20px;
+}
+
+/* Mode Cetak (Print) */
+@media print {
+  .navbar,
+  .footer,
+  .bb-actions,
+  .back-link,
+  .flash {
+    display: none !important;
+  }
+
+  body {
+    background: #fff;
+  }
+
+  .bb-card {
+    border: 0;
+    padding: 0;
+  }
+}

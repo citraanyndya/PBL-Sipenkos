@@ -62,6 +62,8 @@ try {
          VALUES (:jml, :bukti, 'menunggu', :metode, :jenis, :id)"
     )->execute(['jml' => $jumlah, 'bukti' => $nama, 'metode' => $metode, 'jenis' => $jenis, 'id' => $id]);
     $pdo->commit();
+    require_once __DIR__ . '/../includes/notif_email.php';
+    notif_admin_bukti_baru($pdo, (int) $id, $jenis, (float) $jumlah);   // email ke pemilik
     set_flash('sukses', ($metode === 'tunai' ? 'Foto kwitansi' : 'Bukti transfer') . ' terkirim (' . JENIS_BAYAR[$jenis] . ' ' . rupiah($jumlah) . '), menunggu verifikasi pemilik.');
     redirect($halamanHasil);
 } catch (Exception $e) {

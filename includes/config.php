@@ -1,4 +1,5 @@
 <?php
+// Pengaturan aplikasi (non-database). Kredensial database ada di includes/koneksi.php.
 return [
     // Lama kamar ditahan (jam) sejak tombol reservasi ditekan / sejak bukti ditolak.
     'hold_jam'    => (int) (getenv('HOLD_JAM') ?: 24),
@@ -14,6 +15,17 @@ return [
     'bank'        => getenv('BANK_NAMA') ?: 'BCA',
     'no_rekening' => getenv('BANK_NOREK') ?: '123 456 7890',
     'atas_nama'   => getenv('BANK_ATASNAMA') ?: 'Bu Nining',
+    // Email (SMTP). Kosongkan smtp_host = MODE UJI: email tidak dikirim, hanya dicatat di tabel email_log.
+    // Contoh Gmail: SMTP_HOST=smtp.gmail.com SMTP_PORT=587 SMTP_SECURE=tls SMTP_USER=akun@gmail.com SMTP_PASS=<sandi aplikasi 16 huruf>
+    'smtp_host'   => getenv('SMTP_HOST') ?: '',
+    'smtp_port'   => (int) (getenv('SMTP_PORT') ?: 587),
+    'smtp_secure' => getenv('SMTP_SECURE') ?: 'tls',          // tls (STARTTLS, port 587) | ssl (port 465) | '' (tanpa enkripsi, hanya uji lokal)
+    'smtp_user'   => getenv('SMTP_USER') ?: '',
+    'smtp_pass'   => getenv('SMTP_PASS') ?: '',
+    'email_dari'  => getenv('EMAIL_DARI') ?: (getenv('SMTP_USER') ?: 'no-reply@sipenkos.local'),
+    'email_nama'  => getenv('EMAIL_NAMA') ?: 'SIPENKOS - Kos Bu Nining',
+    // Alamat dasar situs untuk tautan di dalam email, mis. http://localhost/sipenkos (tanpa garis miring akhir).
+    'app_url'     => rtrim(getenv('APP_URL') ?: '', '/'),
     // Info kos untuk footer & halaman Tentang.
     'alamat'      => 'Jl. Pisang Agung III No. 29, Malang, Jawa Timur',
     'whatsapp'    => '0854-4421-1076',

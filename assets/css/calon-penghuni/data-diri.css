@@ -1,0 +1,158 @@
+.dd-heading {
+  margin-bottom: 20px;
+}
+
+.dd-heading h1 {
+  font-size: 26px;
+  color: var(--text-dark);
+}
+
+.dd-heading p {
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+/* Kartu & Header Status */
+.dd-card {
+  background: #fff;
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  padding: 22px;
+  margin-bottom: 18px;
+}
+
+.dd-card h2 {
+  font-size: 18px;
+  margin-bottom: 12px;
+}
+
+.dd-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.dd-head h2 {
+  margin: 0;
+}
+
+.dd-pill {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.dd-pill.dd-ok {
+  background: var(--badge-green-bg);
+  color: var(--badge-green-text);
+}
+
+.dd-pill.dd-menunggu {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.dd-pill.dd-ditolak {
+  background: var(--badge-red-bg);
+  color: var(--badge-red-text);
+}
+
+/* Grid KTP & Rincian Data */
+.dd-grid {
+  display: grid;
+  grid-template-columns: minmax(180px, 280px) 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.dd-ktp img {
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  display: block;
+}
+
+.dd-kosong,
+.dd-catatan {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.dd-list > div {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.dd-list dt {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.dd-list dd {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* Formulir Data Diri */
+.dd-form {
+  display: grid;
+  gap: 14px;
+  max-width: 520px;
+  margin-top: 12px;
+}
+
+.dd-field {
+  display: grid;
+  gap: 6px;
+}
+
+.dd-field label {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.dd-field input,
+.dd-field select {
+  padding: 10px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  font: inherit;
+  width: 100%;
+}
+
+.dd-field small {
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.dd-btn {
+  background: var(--primary-blue);
+  color: #fff;
+  border: 0;
+  border-radius: 8px;
+  padding: 12px 18px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  justify-self: start;
+}
+
+.dd-btn:hover {
+  background: var(--primary-hover);
+}
+
+/* Responsif Mobile */
+@media (max-width: 640px) {
+  .dd-grid {
+    grid-template-columns: 1fr;
+  }
+}

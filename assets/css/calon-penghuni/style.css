@@ -697,3 +697,14 @@ img {
     width: auto;
   }
 }
+/* Peringatan status data diri / KTP (tidak menghalangi masuk kos) */
+.alert-ktp { border-radius: 12px; padding: 14px 18px; margin-bottom: 18px; font-size: 14.5px; line-height: 1.55; }
+.alert-ktp--ditolak { background: #ffe4e6; color: #9f1239; border: 1px solid #fecdd3; }
+.alert-ktp--menunggu { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+.alert-ktp a { font-weight: 700; color: inherit; text-decoration: underline; }
+.kartu-cabang .cabang-ikon { font-size: 28px; margin-bottom: 4px; }
+.kartu-cabang .cabang-ringkas { display: flex; flex-direction: column; gap: 4px; margin: 10px 0 14px; font-size: 14px; }
+.kartu-cabang .tersedia { color: #15803d; font-weight: 600; }
+.kartu-cabang .penuh { color: #be123c; font-weight: 600; }
+.form-error-text { color: #be123c; font-size: 12.5px; }
+.catatan { color: var(--text-muted); font-size: 12.5px; display: block; margin-top: 4px; }

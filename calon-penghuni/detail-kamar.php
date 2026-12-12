@@ -5,42 +5,43 @@ require_once __DIR__ . '/../includes/koneksi.php';
 require_once __DIR__ . '/../includes/fe.php';
 require_once __DIR__ . '/../includes/fe_data.php';
 
-$kelas = input_str($_GET, 'kelas', 50);
-if ($kelas === '' && ($n = input_int($_GET, 'tipe'))) {   // tautan lama ?tipe=N
-    $c = $pdo->prepare("SELECT kelas_kamar FROM kamar WHERE kelas_kamar LIKE :p LIMIT 1");
-    $c->execute(['p' => "Tipe $n %"]);
-    $kelas = (string) $c->fetchColumn();
-}
-$st = $pdo->prepare("SELECT kelas_kamar, COALESCE(MIN(harga_sewa) FILTER (WHERE status_kamar = 'tersedia'), MIN(harga_sewa)) AS harga, COUNT(*) AS total, COUNT(*) FILTER (WHERE status_kamar = 'tersedia') AS sisa, MAX(foto_kamar) AS foto
-                       FROM kamar WHERE kelas_kamar = :k GROUP BY kelas_kamar");
-$st->execute(['k' => $kelas]);
-$t = $st->fetch();
-if (!$t) {
-    set_flash('error', 'Tipe kamar tidak ditemukan.');
+$cabang = fe_cabang($pdo, input_int($_GET, 'cabang'));
+if (!$cabang) {
+    set_flash('info', 'Pilih lokasi kos terlebih dahulu.');
     redirect('daftar-kamar.php');
 }
+$idCabang = (int) $cabang['id_cabang'];
+$kelas = input_str($_GET, 'kelas', 50);
+$st = $pdo->prepare("SELECT kelas_kamar, COALESCE(MIN(harga_sewa) FILTER (WHERE status_kamar = 'tersedia'), MIN(harga_sewa)) AS harga, COUNT(*) AS total, COUNT(*) FILTER (WHERE status_kamar = 'tersedia') AS sisa, MAX(foto_kamar) AS foto
+                       FROM kamar WHERE kelas_kamar = :k AND id_cabang = :cb GROUP BY kelas_kamar");
+$st->execute(['k' => $kelas, 'cb' => $idCabang]);
+$t = $st->fetch();
+if (!$t) {
+    set_flash('error', 'Tipe kamar tidak ditemukan di lokasi ini.');
+    redirect('daftar-kamar.php?cabang=' . $idCabang);
+}
 $f = $pdo->prepare("SELECT DISTINCT f.nama_fasilitas, f.kategori_fasilitas FROM kamar k JOIN kamar_fasilitas kf ON kf.id_kamar = k.id_kamar
-                      JOIN fasilitas f ON f.id_fasilitas = kf.id_fasilitas WHERE k.kelas_kamar = :k ORDER BY f.kategori_fasilitas, f.nama_fasilitas");
-$f->execute(['k' => $kelas]);
+                      JOIN fasilitas f ON f.id_fasilitas = kf.id_fasilitas WHERE k.kelas_kamar = :k AND k.id_cabang = :cb ORDER BY f.kategori_fasilitas, f.nama_fasilitas");
+$f->execute(['k' => $kelas, 'cb' => $idCabang]);
 $fas = ['Kamar' => [], 'Umum' => []];
 foreach ($f->fetchAll() as $r) { $fas[$r['kategori_fasilitas']][] = $r['nama_fasilitas']; }
 $no = preg_match('/^Tipe (\d)/', $kelas, $m) ? (int) $m[1] : 0;
 $info = FE_TIPE[$no] ?? ['deskripsi' => 'Kamar nyaman di Kos Bu Nining.', 'galeri' => []];
 $penuh = (int) $t['sisa'] < 1;
 $role = $_SESSION['role'] ?? '';
-$urlForm = 'form-sewa.php?kelas=' . urlencode($kelas);
+$urlForm = 'form-sewa.php?cabang=' . $idCabang . '&kelas=' . urlencode($kelas);
 if (!$role) { $_SESSION['setelah_login'] = $_SERVER['REQUEST_URI']; }   // setelah login kembali ke halaman ini
 fe_awal_calon($pdo, $kelas, ['detail-kamar'], 'kamar');
 ?>
   <section class="section-halaman">
     <div class="container">
       <?php fe_flash(); ?>
-      <a href="daftar-kamar.php" class="back-link">← Kembali ke Daftar Kamar</a>
+      <a href="daftar-kamar.php?cabang=<?= $idCabang ?>" class="back-link">← Kembali ke Daftar Kamar</a>
       <div class="detail-header">
         <h1 class="tipe-kamar"><?= e($kelas) ?></h1>
-        <div class="lokasi-tag"><span class="icon">📍</span> Jl. Pisang Agung III No. 29, Malang</div>
+        <div class="lokasi-tag"><span class="icon">📍</span> <?= e(nama_kos($cabang['nama_cabang'])) ?> — <?= e($cabang['alamat']) ?>, <?= e($cabang['kota']) ?></div>
       </div>
-      <div class="detail-grid" data-kelas="<?= e($kelas) ?>" id="detailKamar" data-api="../kamar/ketersediaan.php">
+      <div class="detail-grid" data-cabang="<?= $idCabang ?>" data-kelas="<?= e($kelas) ?>" id="detailKamar" data-api="../kamar/ketersediaan.php">
         <div class="galeri-detail">
           <div class="card-galeri"><img src="<?= e(fe_foto_kamar($t['foto'], $kelas)) ?>" alt="Foto utama <?= e($kelas) ?>" class="foto-utama" /></div>
           <div class="galeri-tambahan" aria-label="Foto tambahan kamar">

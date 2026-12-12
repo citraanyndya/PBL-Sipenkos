@@ -35,9 +35,10 @@
       .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then(function (data) {
         var peta = {};
-        data.forEach(function (d) { peta[d.kelas] = d.sisa; });
+        data.forEach(function (d) { peta[d.cabang + "|" + d.kelas] = d.sisa; });   /* kunci: cabang|tipe (tipe yang sama bisa ada di beberapa cabang) */
         document.querySelectorAll("[data-kelas]").forEach(function (el) {
-          if (el.dataset.kelas in peta) terapkan(el, peta[el.dataset.kelas], el.id === "detailKamar");
+          var kunci = (el.dataset.cabang || "") + "|" + el.dataset.kelas;
+          if (kunci in peta) terapkan(el, peta[kunci], el.id === "detailKamar");
         });
       })
       .catch(function () { /* jaringan putus: biarkan tampilan terakhir */ })

@@ -1,6 +1,7 @@
 <?php
 // Perpanjangan sewa: pilih durasi dan (opsional) tipe kamar lain. Tipe berbeda = pindah kamar:
 // kamar baru ditahan (FOR UPDATE SKIP LOCKED, aman dari rebutan) dan baru terisi setelah pemilik menerima.
+// Penghuni TIDAK mengisi ulang data diri/KTP: cukup durasi (dan tipe kamar bila pindah). Pindah kamar dibatasi pada cabang yang sama.
 require_once __DIR__ . '/../includes/auth.php';
 wajib_role('penghuni');
 require_once __DIR__ . '/../includes/koneksi.php';
@@ -27,7 +28,7 @@ try {
         throw new Exception('Masih ada pengajuan yang menunggu verifikasi.');
     }
     $stmt = $pdo->prepare(
-        "SELECT p.id_pemesanan, p.id_kamar, k.kelas_kamar, k.harga_sewa, " . sql_selesai('p') . " AS tgl_selesai
+        "SELECT p.id_pemesanan, p.id_kamar, k.id_cabang, k.kelas_kamar, k.harga_sewa, " . sql_selesai('p') . " AS tgl_selesai
            FROM pemesanan p JOIN kamar k ON k.id_kamar = p.id_kamar
           WHERE p.id_penghuni = :u AND p.status_pesanan = 'diterima' AND " . sql_selesai('p') . " >= CURRENT_DATE
           ORDER BY " . sql_selesai('p') . " DESC LIMIT 1"
@@ -42,10 +43,10 @@ try {
     if ($pindah) {
         // Ganti tipe: ambil SATU kamar kosong di tipe tujuan; yang sedang dikunci orang lain dilewati.
         $cari = $pdo->prepare(
-            "SELECT id_kamar, harga_sewa FROM kamar WHERE kelas_kamar = :k AND status_kamar = 'tersedia'
+            "SELECT id_kamar, harga_sewa FROM kamar WHERE id_cabang = :c AND kelas_kamar = :k AND status_kamar = 'tersedia'
               ORDER BY harga_sewa, nomor_kamar LIMIT 1 FOR UPDATE SKIP LOCKED"
         );
-        $cari->execute(['k' => $kelasTujuan]);
+        $cari->execute(['c' => $sewa['id_cabang'], 'k' => $kelasTujuan]);
         $baru = $cari->fetch();
         if (!$baru) {
             throw new Exception('Maaf, tipe kamar yang dipilih sedang penuh atau baru saja diambil pengguna lain.');

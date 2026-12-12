@@ -160,3 +160,11 @@ body {
   color: var(--primary-blue);
   text-decoration: underline;
 }
+
+/* Tombol lihat kata sandi + penanda cocok */
+.input-password-wrapper .form-input { padding-right: 46px; width: 100%; }
+.toggle-sandi { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: 0; cursor: pointer; font-size: 18px; line-height: 1; padding: 6px; border-radius: 6px; }
+.toggle-sandi:hover, .toggle-sandi:focus-visible { background: #f1f5f9; }
+.status-cocok { display: block; margin-top: 4px; font-size: 12.5px; }
+.status-cocok.cocok { color: #15803d; }
+.status-cocok.beda { color: #be123c; }
