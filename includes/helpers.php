@@ -32,6 +32,7 @@ function csrf_field(): string
     return '<input type="hidden" name="csrf_token" value="' . e(csrf_token()) . '">';
 }
 
+/** Hentikan request POST bila token tidak cocok. */
 function csrf_verify(): void
 {
     $kirim = $_POST['csrf_token'] ?? '';
@@ -41,6 +42,7 @@ function csrf_verify(): void
     }
 }
 
+/** Ambil string dari $_POST/$_GET: trim + batasi panjang. */
 function input_str(array $sumber, string $kunci, int $maks = 255): string
 {
     $v = $sumber[$kunci] ?? '';
@@ -51,6 +53,7 @@ function input_str(array $sumber, string $kunci, int $maks = 255): string
     return function_exists('mb_substr') ? mb_substr($v, 0, $maks) : substr($v, 0, $maks);
 }
 
+/** Ambil integer, null bila bukan bilangan bulat valid. */
 function input_int(array $sumber, string $kunci): ?int
 {
     $v = $sumber[$kunci] ?? null;
@@ -58,12 +61,14 @@ function input_int(array $sumber, string $kunci): ?int
     return $hasil === false ? null : $hasil;
 }
 
+/** Pindah halaman lalu hentikan skrip (harus dipanggil sebelum ada output). */
 function redirect(string $url): void
 {
     header('Location: ' . $url);
     exit;
 }
 
+/** Prefix relatif ke root proyek berdasarkan kedalaman folder skrip yang sedang berjalan. */
 function base_path(): string
 {
     $root = dirname(__DIR__);

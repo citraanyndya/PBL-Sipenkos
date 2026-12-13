@@ -1,4 +1,5 @@
 <?php
+// Format tampilan & potongan SQL yang dipakai ulang di banyak halaman.
 
 function rupiah($angka): string
 {
@@ -16,6 +17,7 @@ function tgl_indo($tanggal, bool $denganJam = false): string
     return $denganJam ? $out . ', ' . date('H:i', $t) : $out;
 }
 
+/** Inisial untuk avatar (mis. "Nadia Putri" -> "NP"). */
 function inisial($nama): string
 {
     $kata = preg_split('/\s+/', trim((string) $nama));
@@ -26,6 +28,7 @@ function inisial($nama): string
     return $hasil;
 }
 
+/** Badge status berwarna (kelas CSS: badge-hijau/kuning/merah/biru/abu). */
 function badge(string $status): string
 {
     $peta = [
@@ -47,6 +50,7 @@ function sql_selesai(string $alias = 'p'): string
     return "({$alias}.tgl_mulai + make_interval(months => {$alias}.durasi_bulan))::date";
 }
 
+/** Pemesanan yang masih berjalan: menunggu verifikasi, atau diterima dan sewanya belum habis. */
 function sql_pemesanan_aktif(string $alias = 'p'): string
 {
     return "({$alias}.status_pesanan = 'menunggu_verifikasi'
@@ -59,11 +63,13 @@ function url_berkas(string $jenis, $nama): ?string
     return $nama ? base_path() . 'berkas/tampil.php?jenis=' . urlencode($jenis) . '&f=' . urlencode($nama) : null;
 }
 
+/** Foto kamar bersifat publik. */
 function url_foto_kamar($nama): ?string
 {
     return $nama ? base_path() . 'uploads/kamar/' . rawurlencode($nama) : null;
 }
 
+/** Ikon SVG garis (lokal, tanpa CDN agar lolos Content-Security-Policy). */
 function ikon(string $nama, int $ukuran = 18): string
 {
     static $p = [
@@ -100,12 +106,16 @@ function ikon(string $nama, int $ukuran = 18): string
     return '<svg class="ikon" width="' . $ukuran . '" height="' . $ukuran . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . ($p[$nama] ?? '') . '</svg>';
 }
 
+/** Logo teks "SIPENKOS" dengan ikon rumah menggantikan huruf O. */
 function logo_html(): string
 {
     return 'SIPENK' . ikon('rumah', 17) . 'S';
 }
 
-
+/**
+ * Tab filter berbentuk pil. $tabs: [nilai => label]; $aktif: nilai terpilih; $param: nama parameter GET.
+ * Parameter GET lain (mis. pencarian) ikut dipertahankan.
+ */
 function tab_filter(array $tabs, string $aktif, string $param = 'status', string $halaman = ''): string
 {
     $out = '<div class="tabs">';
@@ -137,6 +147,7 @@ function stepper(int $aktif, string $akhir = 'Menunggu Verifikasi', string $kela
     return $out . '</div>';
 }
 
+/** Samarkan NIK untuk tampilan umum: 3573••••••••8901. Nilai kosong -> "-". */
 function mask_nik($nik): string
 {
     $nik = (string) $nik;
@@ -144,4 +155,78 @@ function mask_nik($nik): string
         return $nik === '' ? '-' : $nik;
     }
     return substr($nik, 0, 4) . str_repeat('•', 8) . substr($nik, -4);
+}
+
+
+// ---------------------------------------------------------------------------------------------
+// Revisi dosen: jenis pesanan (baru / perpanjangan / pindah kamar), alur status, KTP, cabang
+// ---------------------------------------------------------------------------------------------
+
+/** Satu baris cabang -> "Kos Bu Nining · Pisang Agung". */
+function nama_kos(?string $namaCabang): string
+{
+    return $namaCabang ? 'Kos Bu Nining · ' . $namaCabang : 'Kos Bu Nining';
+}
+
+/** Nomor WhatsApp lokal (08...) -> tautan wa.me (62...). Kosong bila tidak valid. */
+function url_whatsapp(?string $hp, string $pesan = ''): ?string
+{
+    $hp = normalisasi_hp_ringan((string) $hp);
+    return $hp ? 'https://wa.me/' . $hp . ($pesan !== '' ? '?text=' . rawurlencode($pesan) : '') : null;
+}
+
+function normalisasi_hp_ringan(string $hp): ?string
+{
+    $hp = preg_replace('/\D+/', '', $hp);
+    if ($hp === '' || strlen($hp) < 9) {
+        return null;
+    }
+    return $hp[0] === '0' ? '62' . substr($hp, 1) : $hp;
+}
+
+/**
+ * Jenis pesanan untuk daftar/detail admin: 'baru' | 'perpanjangan' | 'pindah'.
+ * Butuh kolom id_pemesanan_asal (+ id_kamar dan id_kamar_asal bila ingin mendeteksi pindah kamar).
+ */
+function jenis_pesanan(array $r): string
+{
+    if (empty($r['id_pemesanan_asal'])) {
+        return 'baru';
+    }
+    return (isset($r['id_kamar_asal']) && (int) $r['id_kamar_asal'] !== (int) $r['id_kamar']) ? 'pindah' : 'perpanjangan';
+}
+
+/**
+ * Status alur gabungan satu pesanan (pembayaran + sewa) untuk satu badge: [nada, label].
+ * Kolom yang dibutuhkan: status_pesanan, total_tagihan, terbayar, menunggu (jumlah bukti menunggu).
+ */
+function alur_status(array $r): array
+{
+    $sisa = max((float) $r['total_tagihan'] - (float) ($r['terbayar'] ?? 0), 0);
+    $menunggu = (int) ($r['menunggu'] ?? 0) > 0;
+    switch ($r['status_pesanan']) {
+        case 'ditolak':
+            return ['danger', 'Ditolak'];
+        case 'kedaluwarsa':
+            return ['neutral', 'Kedaluwarsa'];
+        case 'menunggu_verifikasi':
+            return $menunggu ? ['warning', 'Bukti menunggu verifikasi'] : ['info', 'Belum bayar'];
+        default: // diterima
+            if ($menunggu) {
+                return ['warning', 'Pelunasan menunggu verifikasi'];
+            }
+            return $sisa > 0 ? ['info', 'DP diterima, sisa ' . rupiah($sisa)] : ['success', 'Lunas'];
+    }
+}
+
+/** Label status KTP untuk penghuni/admin. */
+function label_ktp(?string $status): string
+{
+    return ['belum' => 'Belum diisi', 'menunggu' => 'Menunggu verifikasi', 'diterima' => 'Terverifikasi', 'ditolak' => 'Ditolak, perlu diunggah ulang'][$status ?? 'belum'] ?? 'Belum diisi';
+}
+
+/** Mungkinkah admin menekan "Tagih" hari ini? (belum ditagih pada tanggal yang sama). */
+function sudah_ditagih_hari_ini($tglTagihTerakhir): bool
+{
+    return $tglTagihTerakhir && date('Y-m-d', strtotime((string) $tglTagihTerakhir)) === date('Y-m-d');
 }

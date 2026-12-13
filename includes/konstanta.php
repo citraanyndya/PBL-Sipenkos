@@ -15,3 +15,5 @@ const METODE_BAYAR = ['transfer' => 'Transfer Bank', 'tunai' => 'Tunai (bayar la
 const JENIS_BAYAR = ['penuh' => 'Bayar Penuh', 'dp' => 'DP (uang muka)', 'pelunasan' => 'Pelunasan'];
 const PERSEN_DP = 50;   // DP = 50% dari total tagihan
 const HUBUNGAN_KONTAK = ['Orang Tua', 'Saudara', 'Wali', 'Pasangan', 'Teman', 'Lainnya'];
+const SANDI_MIN = 8;
+const SANDI_MAKS = 72;  
