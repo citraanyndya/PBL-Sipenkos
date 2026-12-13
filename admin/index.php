@@ -160,7 +160,7 @@ require_once __DIR__ . '/../includes/header.php';
                 <div><div class="branch-metric-val is-filled-room"><?= (int) $rc['terisi'] ?></div><div class="branch-metric-lbl">Terisi</div></div>
                 <div><div class="branch-metric-val is-empty-room"><?= (int) $rc['kosong'] ?></div><div class="branch-metric-lbl">Kamar Kosong</div></div>
             </div>
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+            <div class="branch-summary-foot">
                 <span class="table-note"><?= (int) $rc['ditahan'] ?> kamar sedang ditahan</span>
                 <a class="btn btn-secondary btn-sm" href="index.php?cabang=<?= urlencode($kode) ?>">Fokus Cabang Ini</a>
             </div>

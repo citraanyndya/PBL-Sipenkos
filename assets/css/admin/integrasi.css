@@ -266,9 +266,10 @@ a.link {
 }
 
 .select.select-cabang {
+    width: auto;
     height: 36px;
-    min-width: 200px;
-    padding: 0 28px 0 4px;
+    min-width: 238px;
+    padding: 0 34px 0 4px;
     border: none;
     background-color: transparent;
     font-size: 14px;
@@ -294,6 +295,7 @@ a.link {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
     gap: 16px;
+    align-items: stretch;
 }
 
 .branch-summary-card {
@@ -301,6 +303,7 @@ a.link {
     display: flex;
     flex-direction: column;
     gap: 14px;
+    height: 100%;
 }
 
 .branch-summary-head {
@@ -308,6 +311,7 @@ a.link {
     align-items: flex-start;
     justify-content: space-between;
     gap: 10px;
+    flex: 1;
 }
 
 .branch-summary-title {
@@ -320,9 +324,11 @@ a.link {
     font-size: 12px;
     color: var(--muted);
     margin-top: 2px;
+    line-height: 1.4;
 }
 
 .branch-metrics {
+    margin-top: auto;
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 8px;
@@ -330,6 +336,13 @@ a.link {
     background: var(--surface-2);
     border-radius: var(--radius-sm);
     text-align: center;
+}
+
+.branch-summary-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
 }
 
 .branch-metric-val {
