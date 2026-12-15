@@ -1,14 +1,17 @@
 <?php
 // Koneksi PostgreSQL via PDO_PGSQL.
-// Sesuaikan dengan PostgreSQL di komputermu (Laragon: port bawaan 5432, user postgres).
+// Lokal (XAMPP/Laragon): memakai nilai bawaan di bawah.
+// Server (Railway): nilai diambil dari environment variable DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASS.
 $host = getenv('DB_HOST') ?: 'localhost';
 $port = getenv('DB_PORT') ?: '5432';
 $db   = getenv('DB_NAME') ?: 'pblsipenkos';
 $user = getenv('DB_USER') ?: 'postgres';
 $pass = getenv('DB_PASS') ?: '';
+$ssl  = getenv('DB_SSLMODE') ?: 'prefer';
 
 try {
-    $pdo = new PDO("pgsql:host=$host;port=$port;dbname='$db'", $user, $pass);
+    $dsn = "pgsql:host=$host;port=$port;dbname=$db;sslmode=$ssl;connect_timeout=10";
+    $pdo = new PDO($dsn, $user, $pass);
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
     $pdo->exec("SET TIME ZONE 'Asia/Jakarta'");
