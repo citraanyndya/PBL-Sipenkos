@@ -72,6 +72,28 @@
   text-align: center;
 }
 
+@media (max-width: 900px) {
+  .galeri {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+  }
+
+  .card-galeri:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 768px) {
+  .tentang-grid {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .galeri {
+    margin-bottom: 28px;
+  }
+}
+
 @media (max-width: 480px) {
   .galeri {
     grid-template-columns: 1fr;
