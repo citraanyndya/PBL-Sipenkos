@@ -66,7 +66,7 @@ function fe_awal_calon(PDO $pdo, string $judul, array $css = [], string $aktif =
     $m = fn($k) => $aktif === $k ? 'nav active' : 'nav';
     echo '<body><header class="navbar"><div class="container navbar-container">';
     echo '<a href="beranda.php" class="logo"><span class="logo-judul">SIPENKOS</span><span class="logo-divider">|</span><span class="logo-pendukung">Kos Bu Nining</span></a>';
-    echo '<nav class="menu"><a href="beranda.php" class="' . $m('beranda') . '">Beranda</a><a href="daftar-kamar.php" class="' . $m('kamar') . '">Kamar</a><a href="tentang.php" class="' . $m('tentang') . '">Tentang</a></nav>';
+    echo '<nav class="menu" id="menuUtama" aria-label="Menu utama"><a href="beranda.php" class="' . $m('beranda') . '">Beranda</a><a href="daftar-kamar.php" class="' . $m('kamar') . '">Kamar</a><a href="tentang.php" class="' . $m('tentang') . '">Tentang</a></nav>';
     echo '<div class="nav-actions-wrapper">';
     if ($masuk) {
         $nama = $_SESSION['nama'] ?? '';
@@ -78,7 +78,7 @@ function fe_awal_calon(PDO $pdo, string $judul, array $css = [], string $aktif =
     } else {
         echo '<div class="nav-actions" id="guestActions"><a href="registrasi.php" class="btn btn-outline">Daftar</a><a href="login.php" class="btn btn-primary">Masuk</a></div>';
     }
-    echo '</div></div></header>';
+    echo '</div><button type="button" class="menu-burger" id="menuBurger" aria-label="Buka menu" aria-expanded="false" aria-controls="menuUtama"><span></span><span></span><span></span></button></div></header>';
 }
 
 function fe_akhir_calon(array $js = []): void

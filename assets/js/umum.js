@@ -20,6 +20,22 @@
     document.addEventListener("keydown", function (e) { if (e.key === "Escape") atur(false); });
   }
 
+  /* 1b. Menu burger navbar calon penghuni di layar kecil */
+  var burger = $("#menuBurger"), menuUtama = $("#menuUtama");
+  if (burger && menuUtama) {
+    var aturMenu = function (buka) {
+      menuUtama.classList.toggle("terbuka", buka);
+      burger.classList.toggle("aktif", buka);
+      burger.setAttribute("aria-expanded", buka ? "true" : "false");
+      burger.setAttribute("aria-label", buka ? "Tutup menu" : "Buka menu");
+    };
+    burger.addEventListener("click", function (e) { e.stopPropagation(); aturMenu(!menuUtama.classList.contains("terbuka")); });
+    menuUtama.addEventListener("click", function (e) { if (e.target.closest("a")) aturMenu(false); });
+    document.addEventListener("click", function (e) { if (!menuUtama.contains(e.target)) aturMenu(false); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") aturMenu(false); });
+    window.addEventListener("resize", function () { if (window.innerWidth > 768) aturMenu(false); });
+  }
+
   /* 2. Konfirmasi aksi berisiko */
   $$("[data-konfirmasi]").forEach(function (el) {
     el.addEventListener("click", function (e) { if (!window.confirm(el.dataset.konfirmasi)) e.preventDefault(); });

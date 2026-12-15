@@ -709,6 +709,179 @@ img {
 .form-error-text { color: #be123c; font-size: 12.5px; }
 .catatan { color: var(--text-muted); font-size: 12.5px; display: block; margin-top: 4px; }
 
+
+/* Tombol burger: hanya tampil di mobile (lihat media query di bawah) */
+.menu-burger {
+  display: none;
+}
+
+/* ===== Responsif Mobile (navbar, footer, stepper, form bersama) ===== */
+@media (max-width: 768px) {
+  .container {
+    padding: 0 16px;
+  }
+
+  .judul-section {
+    font-size: 1.5rem;
+    margin-top: 18px;
+  }
+
+  .judul-box {
+    font-size: 1.1rem;
+  }
+
+  .card-box {
+    padding: 20px 16px;
+  }
+
+  .btn {
+    min-height: 44px;
+  }
+
+  /* Navbar atas: logo + aksi saja */
+  .navbar {
+    height: 60px;
+  }
+
+  .logo-judul {
+    font-size: 1.1rem;
+  }
+
+  .nav-actions,
+  .user-profile {
+    gap: 8px;
+  }
+
+  .nav-actions .btn,
+  .btn-logout {
+    min-height: 0;
+    padding: 8px 14px;
+    font-size: 0.85rem;
+  }
+
+  .user-info .user-name {
+    display: none;
+  }
+
+  /* Menu utama jadi burger: dropdown di bawah navbar */
+  .nav-actions-wrapper {
+    margin-left: auto;
+  }
+
+  .menu-burger {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    margin-left: 10px;
+    padding: 0;
+    background: #fff;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    cursor: pointer;
+  }
+
+  .menu-burger span {
+    display: block;
+    width: 18px;
+    height: 2px;
+    background: var(--text-dark);
+    border-radius: 2px;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+  }
+
+  .menu-burger.aktif span:nth-child(1) {
+    transform: translateY(6px) rotate(45deg);
+  }
+
+  .menu-burger.aktif span:nth-child(2) {
+    opacity: 0;
+  }
+
+  .menu-burger.aktif span:nth-child(3) {
+    transform: translateY(-6px) rotate(-45deg);
+  }
+
+  .menu {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 99;
+    flex-direction: column;
+    margin: 0;
+    gap: 0;
+    padding: 6px 16px 12px;
+    background: #fff;
+    border-bottom: 1px solid var(--border-color);
+    box-shadow: 0 12px 24px rgba(15, 23, 42, 0.08);
+  }
+
+  .menu.terbuka {
+    display: flex;
+  }
+
+  .menu .nav {
+    display: block;
+    padding: 14px 8px;
+    font-size: 1rem;
+    border-bottom: 1px solid #f1f5f9;
+  }
+
+  .menu .nav:last-child {
+    border-bottom: none;
+  }
+
+  /* Stepper reservasi: angka di atas, label di bawah */
+  .alur-card {
+    gap: 4px;
+    padding: 14px 8px;
+    justify-content: space-between;
+  }
+
+  .alur-sewa {
+    flex: 1;
+    flex-direction: column;
+    gap: 6px;
+    text-align: center;
+    font-size: 0.72rem;
+  }
+
+  .step-arrow {
+    font-size: 0.85rem;
+  }
+
+  .grid-shell {
+    padding: 12px;
+    border-radius: 14px;
+  }
+
+  /* Footer */
+  .footer {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .kontak {
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Input 16px agar iPhone tidak zoom otomatis */
+  .form-input,
+  .form-input-file,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
 @media (max-width: 480px) {
   .form-row-2 {
     grid-template-columns: 1fr;
@@ -723,7 +896,9 @@ img {
     padding: 12px 14px;
     font-size: 0.85rem;
   }
-  
+}
+
+@media (max-width: 400px) {
   .logo-divider,
   .logo-pendukung {
     display: none;
