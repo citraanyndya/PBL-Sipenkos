@@ -174,7 +174,7 @@ function fe_cabang(PDO $pdo, ?int $id): ?array
 }
 
 /** Kartu pilihan lokasi (cabang). */
-function fe_kartu_cabang(array $c): string
+function fe_kartu_cabang(array $c, bool $peta = false): string
 {
     $url = 'daftar-kamar.php?cabang=' . (int) $c['id_cabang'];
     $sisa = (int) $c['sisa'];
@@ -184,7 +184,12 @@ function fe_kartu_cabang(array $c): string
     $h .= '<p class="deskripsi-kamar">' . e($c['alamat']) . ', ' . e($c['kota']) . '</p>';
     $h .= '<div class="cabang-ringkas"><span class="' . ($sisa > 0 ? 'tersedia' : 'penuh') . '">' . ($sisa > 0 ? 'Tersedia - ' . $sisa . ' kamar kosong' : 'Penuh') . '</span>';
     $h .= '<span class="label">' . (int) $c['jumlah_tipe'] . ' tipe kamar' . ($c['harga_mulai'] !== null ? ' · mulai ' . e(rupiah($c['harga_mulai'])) . ' / bulan' : '') . '</span></div>';
-    return $h . '<a href="' . $url . '" class="btn btn-primary btn-full">Pilih Lokasi Ini</a></div></article>';
+    $h .= '<a href="' . $url . '" class="btn btn-primary btn-full">Pilih Lokasi Ini</a>';
+    if ($peta) {
+        $q = rawurlencode('Kos Bu Nining ' . $c['nama_cabang'] . ', ' . $c['alamat'] . ', ' . $c['kota']);
+        $h .= '<a href="https://www.google.com/maps/search/?api=1&amp;query=' . $q . '" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-full btn-peta-cabang">🗺️ Lihat Peta Alamat</a>';
+    }
+    return $h . '</div></article>';
 }
 
 /** Ringkasan per tipe kamar DALAM satu cabang. $filter: ''|ac|non-ac|km-dalam|km-luar. */

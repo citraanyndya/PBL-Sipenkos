@@ -41,7 +41,7 @@ fe_awal_calon($pdo, 'Kos Bu Nining Malang', ['beranda', 'kamar'], 'beranda');
         <p class="deskripsi">Pilih alamat kos yang paling dekat dengan kampus atau tempat kerjamu, lalu pilih tipe kamarnya.</p>
       </div>
       <div class="kamar-grid" id="cabangGrid">
-        <?php foreach ($cabang as $c): ?><?= fe_kartu_cabang($c) ?><?php endforeach; ?>
+        <?php foreach ($cabang as $c): ?><?= fe_kartu_cabang($c, true) ?><?php endforeach; ?>
         <?php if (!$cabang): ?><p class="deskripsi">Belum ada lokasi kos.</p><?php endif; ?>
       </div>
     </div>

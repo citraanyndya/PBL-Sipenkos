@@ -70,3 +70,8 @@
   font-weight: 500;
   color: var(--text-dark);
 }
+
+.btn-peta-cabang {
+  margin-top: 10px;
+  text-align: center;
+}

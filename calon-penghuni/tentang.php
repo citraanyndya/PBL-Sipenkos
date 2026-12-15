@@ -3,7 +3,9 @@ $base = '../';
 require_once __DIR__ . '/../includes/bootstrap.php';
 require_once __DIR__ . '/../includes/koneksi.php';
 require_once __DIR__ . '/../includes/fe.php';
-fe_awal_calon($pdo, 'Tentang', ['tentang'], 'tentang');
+$daftar = $pdo->query("SELECT nama_aturan, deskripsi_aturan FROM aturan_kos ORDER BY id_aturan")->fetchAll();
+
+fe_awal_calon($pdo, 'Tentang', ['tentang', 'aturan'], 'tentang');
 ?>
 
     <section class="section-halaman">
@@ -23,7 +25,7 @@ fe_awal_calon($pdo, 'Tentang', ['tentang'], 'tentang');
               src="../assets/images//pagar-utama.jpeg"
               alt="Tampak Depan & Pagar Utama"
             />
-            <span class="badge-galeri">🏠 Tampak Depan & Pagar Utama</span>
+            <span class="badge-galeri">🏠 Pagar Utama</span>
           </div>
           <div class="card-galeri">
             <img src="../assets/images//ruang-tamu.jpeg" alt="Ruang Tamu" />
@@ -34,7 +36,7 @@ fe_awal_calon($pdo, 'Tentang', ['tentang'], 'tentang');
               src="../assets/images//parkiran.jpeg"
               alt="Parkir Motor Berkanopi & CCTV"
             />
-            <span class="badge-galeri">🛵 Parkir Motor Berkanopi & CCTV</span>
+            <span class="badge-galeri">🛵 Parkir Motor</span>
           </div>
         </div>
 
@@ -65,33 +67,23 @@ fe_awal_calon($pdo, 'Tentang', ['tentang'], 'tentang');
           </div>
 
           <div class="card-box">
-            <h2 class="judul-box">Lokasi & Kontak</h2>
-            <ul class="keunggulan">
-              <li class="list-keunggulan">
-                <span class="icon">📍</span>
-                <span>Jl. Pisang Agung III No. 29, Malang, Jawa Timur</span>
-              </li>
-              <li class="list-keunggulan">
-                <span class="icon">⏰</span>
-                <span>Jam bertamu 07.00–22.00 WIB</span>
-              </li>
-            </ul>
-
-            <div class="map-preview">
-              <div class="map-pin">
-                <span class="icon">📍</span>
-                <span>Jl. Pisang Agung III Malang</span>
-              </div>
+            <div class="aturan-card-header">
+              <h2 class="judul-box">Aturan Kos</h2>
+              <span class="catatan"><?= count($daftar) ?> aturan</span>
             </div>
-
-            <a
-              href="https://maps.google.com/?q=Jl.+Pisang+Agung+III+No.+29+Malang"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="btn btn-outline btn-full btn-maps"
-            >
-              ↗️ Buka di Google Maps
-            </a>
+            <div class="aturan-list">
+              <?php if (!$daftar): ?>
+                <p class="pesan-memuat">Belum ada aturan yang ditetapkan.</p>
+              <?php else: foreach ($daftar as $i => $a): ?>
+                <div class="aturan-item">
+                  <span class="nomor"><?= $i + 1 ?></span>
+                  <div class="aturan-content">
+                    <h3><?= e($a['nama_aturan']) ?></h3>
+                    <p><?= e($a['deskripsi_aturan']) ?></p>
+                  </div>
+                </div>
+              <?php endforeach; endif; ?>
+            </div>
           </div>
         </div>
       </div>
