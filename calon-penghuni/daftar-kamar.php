@@ -40,11 +40,6 @@ fe_awal_calon($pdo, 'Daftar Kamar', ['kamar'], 'kamar');
         <h1 class="judul-section">Daftar Kamar · <?= e(nama_kos($cabangDipilih['nama_cabang'])) ?></h1>
         <p class="deskripsi lokasi-tag"><span class="icon">📍</span> <?= e($cabangDipilih['alamat']) ?>, <?= e($cabangDipilih['kota']) ?> — pilih tipe kamar yang sesuai kebutuhan kamu</p>
       </div>
-      <div class="chip-filter">
-        <?php foreach ($tab as $k => $lbl): ?>
-          <a href="?cabang=<?= $idCabang ?>&amp;jenis=<?= e($k) ?>&amp;q=<?= urlencode($q) ?>" class="chip<?= $filter === $k ? ' active' : '' ?>"><?= e($lbl) ?></a>
-        <?php endforeach; ?>
-      </div>
       <div class="kamar-grid" id="kamarGrid" data-api="../kamar/ketersediaan.php">
         <?php foreach ($tipe as $t): ?>
           <div data-cabang="<?= $idCabang ?>" data-kelas="<?= e($t['kelas_kamar']) ?>" class="kartu-tautan"><?= fe_kartu_kamar($t, true, $idCabang) ?></div>
