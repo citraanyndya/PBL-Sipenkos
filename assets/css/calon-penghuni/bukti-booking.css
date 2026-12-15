@@ -140,3 +140,31 @@
     padding: 0;
   }
 }
+
+@media (max-width: 480px) {
+  .bb-card {
+    padding: 18px 14px;
+  }
+
+  .bb-top {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .bb-kode {
+    font-size: 22px;
+  }
+
+  .bb-rows > div {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .bb-rows span:last-child {
+    text-align: left;
+  }
+
+  .bb-actions .btn {
+    flex: 1 1 100%;
+  }
+}

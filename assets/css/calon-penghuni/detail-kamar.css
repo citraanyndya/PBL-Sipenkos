@@ -158,3 +158,25 @@
   font-weight: 100;
   margin-top: 25px;
 }
+
+@media (max-width: 480px) {
+  .galeri-detail .card-galeri {
+    height: 230px;
+  }
+
+  .galeri-tambahan {
+    gap: 8px;
+  }
+
+  .foto-pendukung img {
+    height: 90px;
+  }
+
+  .durasi-group {
+    gap: 8px;
+  }
+
+  .btn-durasi {
+    min-height: 44px;
+  }
+}

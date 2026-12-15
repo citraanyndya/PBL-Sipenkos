@@ -247,3 +247,21 @@
   }
 }
 .status-bukti-booking { margin: 0 0 18px; }
+
+@media (max-width: 480px) {
+  .status-banner {
+    padding: 14px 16px;
+    gap: 10px;
+  }
+
+  .total-box {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .dialog-bukti {
+    width: calc(100% - 24px);
+    padding: 18px;
+  }
+}

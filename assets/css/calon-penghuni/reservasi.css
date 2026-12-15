@@ -85,3 +85,29 @@
 .rejection-notice ul {
   margin: 6px 0 0 18px;
 }
+
+@media (max-width: 768px) {
+  .kamar-pilihan-box .card-kamar img {
+    height: 180px;
+  }
+
+  .action-bar-card {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+    padding: 16px;
+  }
+
+  .buttons-action {
+    flex-direction: column-reverse;
+    gap: 10px;
+  }
+
+  .buttons-action .btn {
+    width: 100%;
+  }
+
+  .rejection-notice {
+    padding: 14px 16px;
+  }
+}

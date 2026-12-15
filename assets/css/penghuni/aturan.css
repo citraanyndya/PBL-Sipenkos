@@ -151,3 +151,9 @@
         gap: 10px;
     }
 }
+
+@media (max-width: 400px) {
+    .aturan-item {
+        padding: 11px 10px;
+    }
+}

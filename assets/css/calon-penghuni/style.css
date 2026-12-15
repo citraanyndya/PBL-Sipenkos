@@ -708,3 +708,29 @@ img {
 .kartu-cabang .penuh { color: #be123c; font-weight: 600; }
 .form-error-text { color: #be123c; font-size: 12.5px; }
 .catatan { color: var(--text-muted); font-size: 12.5px; display: block; margin-top: 4px; }
+
+@media (max-width: 480px) {
+  .form-row-2 {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .form-label {
+    font-size: 1rem;
+  }
+
+  .informasi {
+    padding: 12px 14px;
+    font-size: 0.85rem;
+  }
+  
+  .logo-divider,
+  .logo-pendukung {
+    display: none;
+  }
+
+  .nav-actions .btn,
+  .btn-logout {
+    padding: 7px 11px;
+  }
+}

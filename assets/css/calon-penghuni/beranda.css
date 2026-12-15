@@ -75,3 +75,17 @@
   margin-top: 10px;
   text-align: center;
 }
+
+@media (max-width: 480px) {
+  .header-image {
+    height: 280px;
+  }
+
+  .content-overlay .judul-section {
+    font-size: 1.5rem;
+  }
+
+  .fasilitas-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

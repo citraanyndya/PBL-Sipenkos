@@ -57,3 +57,43 @@
 .harga-container {
   margin: 16px 0;
 }
+
+@media (max-width: 480px) {
+  .kamar-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .card {
+    height: 170px;
+  }
+
+  .card-body {
+    padding: 14px;
+  }
+
+  .filter-kamar {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .filter-kamar .form-input {
+    flex: 1 1 100%;
+  }
+
+  .filter-kamar .btn {
+    flex: 1;
+  }
+
+  .chip-filter {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .chip-filter .chip {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+}

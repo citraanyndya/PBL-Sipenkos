@@ -168,3 +168,33 @@ body {
 .status-cocok { display: block; margin-top: 4px; font-size: 12.5px; }
 .status-cocok.cocok { color: #15803d; }
 .status-cocok.beda { color: #be123c; }
+
+@media (max-width: 480px) {
+  body {
+    padding: 24px 14px;
+    align-items: flex-start;
+  }
+
+  .auth-container {
+    gap: 14px;
+  }
+
+  .auth-card {
+    padding: 24px 18px;
+    gap: 16px;
+  }
+
+  .auth-header .judul-box {
+    font-size: 1.3rem;
+  }
+
+  .auth-options {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .form-input,
+  .toggle-sandi {
+    font-size: 16px;
+  }
+}

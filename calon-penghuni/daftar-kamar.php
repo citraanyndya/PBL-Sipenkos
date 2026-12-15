@@ -40,11 +40,6 @@ fe_awal_calon($pdo, 'Daftar Kamar', ['kamar'], 'kamar');
         <h1 class="judul-section">Daftar Kamar · <?= e(nama_kos($cabangDipilih['nama_cabang'])) ?></h1>
         <p class="deskripsi lokasi-tag"><span class="icon">📍</span> <?= e($cabangDipilih['alamat']) ?>, <?= e($cabangDipilih['kota']) ?> — pilih tipe kamar yang sesuai kebutuhan kamu</p>
       </div>
-      <form method="get" class="filter-kamar">
-        <input type="hidden" name="cabang" value="<?= $idCabang ?>"><input type="hidden" name="jenis" value="<?= e($filter) ?>">
-        <input type="search" name="q" value="<?= e($q) ?>" class="form-input" placeholder="Cari tipe kamar..." aria-label="Cari tipe kamar">
-        <button type="submit" class="btn btn-primary">Cari</button>
-      </form>
       <div class="chip-filter">
         <?php foreach ($tab as $k => $lbl): ?>
           <a href="?cabang=<?= $idCabang ?>&amp;jenis=<?= e($k) ?>&amp;q=<?= urlencode($q) ?>" class="chip<?= $filter === $k ? ' active' : '' ?>"><?= e($lbl) ?></a>

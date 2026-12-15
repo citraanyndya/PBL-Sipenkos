@@ -15,10 +15,6 @@
     font-size: 12px;
 }
 
-.navbar-container {
-    
-}
-
 .riwayat-filter {
     display: flex;
     flex-wrap: wrap;
@@ -246,5 +242,32 @@
 
     .riwayat-heading {
         font-size: 21px;
+    }
+    
+    .riwayat-heading h1 {
+        font-size: 21px;
+    }
+
+    .riwayat-filter {
+        gap: 8px;
+    }
+
+    .filter-bulan {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .filter-info {
+        width: 100%;
+    }
+
+    .tabel-riwayat th,
+    .tabel-riwayat td {
+        padding: 12px 14px;
+    }
+
+    .dialog-bukti {
+        width: calc(100% - 24px);
+        padding: 16px;
     }
 }

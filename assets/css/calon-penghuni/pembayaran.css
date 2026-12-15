@@ -288,3 +288,31 @@
   font-size: 19px;
   color: var(--text-dark);
 }
+
+@media (max-width: 480px) {
+  .opsi-pembayaran {
+    grid-template-columns: 1fr;
+  }
+
+  .rekening-header {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .rekening-detail {
+    flex-wrap: wrap;
+  }
+
+  .rekening-nomor strong {
+    overflow-wrap: anywhere;
+  }
+
+  .upload-area {
+    min-height: 150px;
+    padding: 14px;
+  }
+
+  .nominal-item strong {
+    font-size: 17px;
+  }
+}

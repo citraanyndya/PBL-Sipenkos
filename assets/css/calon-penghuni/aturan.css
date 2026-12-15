@@ -57,3 +57,18 @@
     font-size: 0.85rem;
     color: var(--text-muted);
 }
+
+@media (max-width: 560px) {
+  .aturan-card-header {
+    flex-wrap: wrap;
+  }
+
+  .aturan-list {
+    gap: 12px;
+  }
+
+  .aturan-item {
+    padding: 10px 8px;
+    gap: 9px;
+  }
+}

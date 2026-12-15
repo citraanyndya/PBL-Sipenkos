@@ -287,4 +287,24 @@
     .secondary-button {
         margin-top: 20px;
     }
+
+        .primary-button {
+        align-self: stretch;
+        text-align: center;
+    }
+
+    .secondary-button {
+        display: block;
+        text-align: center;
+    }
+}
+
+@media (max-width: 400px) {
+    .welcome-heading h1 {
+        font-size: 19px;
+    }
+
+    .room-detail > img {
+        height: 170px;
+    }
 }

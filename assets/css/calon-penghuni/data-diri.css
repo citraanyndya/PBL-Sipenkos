@@ -150,9 +150,21 @@
   background: var(--primary-hover);
 }
 
-/* Responsif Mobile */
-@media (max-width: 640px) {
-  .dd-grid {
-    grid-template-columns: 1fr;
+@media (max-width: 480px) {
+  .dd-heading h1 {
+    font-size: 22px;
+  }
+
+  .dd-card {
+    padding: 16px;
+  }
+
+  .dd-form {
+    max-width: 100%;
+  }
+
+  .dd-btn {
+    width: 100%;
+    justify-self: stretch;
   }
 }

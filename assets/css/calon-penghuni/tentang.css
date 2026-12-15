@@ -71,3 +71,17 @@
 .btn-maps {
   text-align: center;
 }
+
+@media (max-width: 480px) {
+  .galeri {
+    grid-template-columns: 1fr;
+  }
+
+  .card-galeri {
+    height: 190px;
+  }
+
+  .tentang-grid .aturan-card-header {
+    flex-wrap: wrap;
+  }
+}

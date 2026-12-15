@@ -128,3 +128,31 @@
 .back-link:hover {
   text-decoration: underline;
 }
+
+@media (max-width: 680px) {
+    .section-halaman > .container {
+        width: calc(100% - 28px);
+    }
+
+    .detail-header .tipe-kamar {
+        font-size: 1.1rem;
+    }
+
+    .galeri-detail {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .galeri-tambahan {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .card-box {
+        padding: 18px 16px;
+    }
+
+    .judul-box {
+        font-size: 17px;
+    }
+}

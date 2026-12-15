@@ -946,3 +946,39 @@
 .unggah--berkas input::file-selector-button:hover {
     background: var(--primary-hover, #1d4ed8);
 }
+
+@media (max-width: 680px) {
+    .simulasi-verifikasi {
+        padding: 16px;
+    }
+
+    .simulasi-actions .btn-simulasi {
+        flex: 1 1 100%;
+    }
+
+    .timeline-item {
+        gap: 12px;
+    }
+
+    .unggah--berkas input {
+        font-size: 14px;
+    }
+}
+
+@media (max-width: 420px) {
+    .info-laporan {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .item-laporan {
+        grid-template-columns: 60px minmax(0, 1fr);
+        gap: 12px;
+        padding: 14px;
+    }
+
+    .thumb {
+        width: 60px;
+        height: 60px;
+    }
+}
