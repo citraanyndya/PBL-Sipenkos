@@ -5,6 +5,15 @@ require_once __DIR__ . '/../includes/koneksi.php';
 require_once __DIR__ . '/../includes/fe.php';
 $daftar = $pdo->query("SELECT nama_aturan, deskripsi_aturan FROM aturan_kos ORDER BY id_aturan")->fetchAll();
 
+$keunggulan = [
+    ['Lokasi Strategis', 'Dekat area kampus, minimarket, dan tempat makan untuk memenuhi kebutuhan harian dengan mudah.'],
+    ['Keamanan & CCTV', 'Dilengkapi pagar yang dikunci pada jam malam serta pemantauan CCTV di area kos.'],
+    ['Area Parkir Tertata', 'Tersedia ruang parkir kendaraan penghuni yang aman dan mudah diakses.'],
+    ['Kebersihan Rutin', 'Area bersama dibersihkan secara berkala agar lingkungan kos tetap nyaman dan rapi.'],
+    ['Wi-Fi & Dapur Bersama', 'Tersedia akses internet, dapur bersama, mesin cuci, dan area jemuran bagi penghuni.'],
+    ['Air Bersih & Ruang Tamu', 'Pasokan air bersih lancar serta tersedia ruang tamu bersama untuk menerima tamu.'],
+];
+
 fe_awal_calon($pdo, 'Tentang', ['tentang', 'aturan'], 'tentang');
 ?>
 
@@ -42,28 +51,21 @@ fe_awal_calon($pdo, 'Tentang', ['tentang', 'aturan'], 'tentang');
 
         <div class="tentang-grid">
           <div class="card-box">
-            <h2 class="judul-box">Fasilitas & Keunggulan</h2>
-            <ul class="keunggulan">
-              <li class="list-keunggulan">
-                <span class="icon">📍</span>
-                <span
-                  >Lokasi strategis dekat kampus, minimarket, dan tempat
-                  makan</span
-                >
-              </li>
-              <li class="list-keunggulan">
-                <span class="icon">🛡️</span>
-                <span>Keamanan dengan pagar terkunci dan CCTV</span>
-              </li>
-              <li class="list-keunggulan">
-                <span class="icon">📶</span>
-                <span>Wi-Fi, dapur bersama, dan area jemuran</span>
-              </li>
-              <li class="list-keunggulan">
-                <span class="icon">🧹</span>
-                <span>Area bersama dibersihkan rutin</span>
-              </li>
-            </ul>
+            <div class="aturan-card-header">
+              <h2 class="judul-box">Fasilitas & Keunggulan</h2>
+              <span class="catatan"><?= count($keunggulan) ?> keunggulan</span>
+            </div>
+            <div class="aturan-list">
+              <?php foreach ($keunggulan as $i => $k): ?>
+                <div class="aturan-item">
+                  <span class="nomor"><?= $i + 1 ?></span>
+                  <div class="aturan-content">
+                    <h3><?= e($k[0]) ?></h3>
+                    <p><?= e($k[1]) ?></p>
+                  </div>
+                </div>
+              <?php endforeach; ?>
+            </div>
           </div>
 
           <div class="card-box">
