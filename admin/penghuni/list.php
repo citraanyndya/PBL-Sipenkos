@@ -67,10 +67,10 @@ require_once __DIR__ . '/../../includes/header.php';
                 <tr class="table-empty"><td colspan="5"><?= a_ikon('search') ?>Tidak ada penghuni aktif.</td></tr>
             <?php else: foreach ($daftar as $r): ?>
                 <tr>
-                    <td class="cell-wrap">
+                    <td class="cell-wrap cell-nama">
                         <?= a_orang($r['nama_lengkap']) ?>
                     </td>
-                    <td class="cell-wrap">
+                    <td class="cell-wrap cell-kamar">
                         <span class="fw-600">Kamar <?= e($r['_no_kamar']) ?></span>
                         <span class="col-sub"><?= e(a_nama_cabang($r['_cabang'])) ?> &middot; <?= e($r['kelas_kamar']) ?></span>
                     </td>
@@ -130,5 +130,12 @@ require_once __DIR__ . '/../../includes/header.php';
     </div>
 </div>
 <?php endforeach; ?>
+
+<style>
+.table-penghuni td { vertical-align: middle; }
+.table-penghuni .cell-nama { max-width: 200px; }
+.table-penghuni .cell-kamar .fw-600 { font-size: 14px; font-weight: 600; }
+.table-penghuni .cell-kamar .col-sub { font-size: 13px; color: var(--muted); }
+</style>
 
 <?php require_once __DIR__ . '/../../includes/footer.php'; ?>

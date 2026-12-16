@@ -99,6 +99,31 @@ function ambil_notifikasi(PDO $pdo, string $role, int $id): array
             $n[] = ['waktu' => $r['tgl_laporan'], 'judul' => 'Laporan kerusakan ' . ($r['status_laporan'] === 'selesai' ? 'selesai ditangani' : ($r['status_laporan'] === 'diproses' ? 'sedang diproses' : 'terkirim')),
                     'detail' => mb_strimwidth($r['deskripsi_laporan'], 0, 70, '...'), 'jenis' => 'kerusakan', 'link' => 'penghuni/laporan-kerusakan.php?id=' . $r['id_laporan']];
         }
+        // Pengingat tagihan dari pengelola yang dikirim dalam 3 hari terakhir dan masih ada sisa
+        // (pakai tabel penagihan — bukan "tagihan". penagihan.tgl_tagih = kapan pengelola klik Tagih)
+        $s = $pdo->prepare(
+            "SELECT t.tgl_tagih AS waktu, p.id_pemesanan,
+                    p.total_tagihan - COALESCE(
+                        (SELECT SUM(b.jml_bayar) FROM pembayaran b
+                          WHERE b.id_pemesanan = p.id_pemesanan AND b.status_bayar = 'diterima'), 0
+                    ) AS sisa
+               FROM penagihan t
+               JOIN pemesanan p ON p.id_pemesanan = t.id_pemesanan
+              WHERE p.id_penghuni = :u
+                AND p.status_pesanan IN ('menunggu_verifikasi', 'diterima')
+                AND t.tgl_tagih > NOW() - INTERVAL '3 days'
+              ORDER BY t.tgl_tagih DESC LIMIT 3"
+        );
+        $s->execute(['u' => $id]);
+        foreach ($s as $r) {
+            if ((float) $r['sisa'] > 0) {
+                $n[] = ['waktu' => $r['waktu'],
+                        'judul'  => 'Pengingat tagihan dari pengelola',
+                        'detail' => 'Sisa ' . rupiah($r['sisa']) . ' · segera lunasi',
+                        'jenis'  => 'tagihan',
+                        'link'   => 'calon-penghuni/pembayaran.php?id=' . $r['id_pemesanan']];
+            }
+        }
     }
     usort($n, fn($a, $b) => strtotime($b['waktu']) <=> strtotime($a['waktu']));
     $dibaca = (int) ($_SESSION['notif_dibaca'] ?? 0);
