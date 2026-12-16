@@ -261,17 +261,6 @@ require_once __DIR__ . '/../../includes/header.php';
                     <input type="hidden" name="status_ktp" value="valid">
                     <button type="submit" class="btn btn-secondary btn-md" style="width:100%">Setujui Data Pribadi &amp; KTP</button>
                 </form>
-                <form method="post" action="#" data-ktp-form data-ktp-keputusan="ditolak" data-id-penghuni="<?= (int) $p['id_penghuni'] ?>" class="form-grid" style="margin-top:14px">
-                    <?= csrf_field() ?>
-                    <input type="hidden" name="id_pemesanan" value="<?= $id ?>">
-                    <input type="hidden" name="id_penghuni" value="<?= (int) $p['id_penghuni'] ?>">
-                    <input type="hidden" name="status_ktp" value="ditolak">
-                    <div class="field">
-                        <label class="field-label" for="alasan_tolak_ktp">Tolak Data Pribadi / KTP (Penghuni tetap bisa masuk kos) <span class="field-required">*</span></label>
-                        <input class="input" type="text" id="alasan_tolak_ktp" name="alasan_tolak_ktp" placeholder="Contoh: Foto KTP buram, mohon unggah ulang" required>
-                    </div>
-                    <button type="submit" class="btn btn-danger-outline btn-md">Minta Perbaikan Data / KTP</button>
-                </form>
             <?php else: ?>
                 <p class="table-note">Tombol validasi KTP akan aktif setelah penghuni melengkapi unggahan foto KTP.</p>
             <?php endif; ?>
