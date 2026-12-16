@@ -4,7 +4,7 @@
 --   Bunga Merak  : 25 kamar (01-25)   -> menambah 09-25 (17 kamar)
 --   Sigura-gura  : 30 kamar (01-30)   -> menambah 10-30 (21 kamar)
 -- Kamar yang sudah ada TIDAK diubah (ON CONFLICT DO NOTHING pada unik (id_cabang, nomor_kamar)).
--- Harga mengikuti pola tiap cabang yang sudah ada di 07_seed.sql dan 10_multicabang.sql.
+-- Harga SERAGAM di semua cabang: Tipe 1 450.000, Tipe 2 600.000, Tipe 3 750.000, Tipe 4 900.000 (lihat juga 16_harga_seragam.sql).
 -- Fasilitas kamar baru disalin dari kamar bertipe sama yang sudah punya fasilitas.
 
 DO $$
@@ -24,10 +24,10 @@ BEGIN
                 WHEN n <= 12 THEN 'Tipe 2 Non-AC, Kamar Mandi Dalam'
                 WHEN n <= 15 THEN 'Tipe 3 AC, Kamar Mandi Luar'
                 ELSE              'Tipe 4 AC, Kamar Mandi Dalam' END,
-           CASE WHEN n <= 7  THEN 500000
-                WHEN n <= 12 THEN 650000
-                WHEN n <= 15 THEN 800000
-                ELSE              950000 END,
+           CASE WHEN n <= 7  THEN 450000
+                WHEN n <= 12 THEN 600000
+                WHEN n <= 15 THEN 750000
+                ELSE              900000 END,
            c1
       FROM generate_series(1, 20) AS n
     ON CONFLICT (id_cabang, nomor_kamar) DO NOTHING;
@@ -53,9 +53,9 @@ BEGIN
            CASE WHEN n <= 16 THEN 'Tipe 2 Non-AC, Kamar Mandi Dalam'
                 WHEN n <= 23 THEN 'Tipe 3 AC, Kamar Mandi Luar'
                 ELSE              'Tipe 4 AC, Kamar Mandi Dalam' END,
-           CASE WHEN n <= 16 THEN 700000
-                WHEN n <= 23 THEN 850000
-                ELSE              1000000 END,
+           CASE WHEN n <= 16 THEN 600000
+                WHEN n <= 23 THEN 750000
+                ELSE              900000 END,
            c3
       FROM generate_series(10, 30) AS n
     ON CONFLICT (id_cabang, nomor_kamar) DO NOTHING;
