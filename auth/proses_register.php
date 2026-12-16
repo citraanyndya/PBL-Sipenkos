@@ -20,7 +20,11 @@ if (throttle_terblokir($pdo, $kunciDaftar, $app['daftar_maks'], 60)) {
 throttle_catat($pdo, $kunciDaftar);
 
 [$d, $err] = validasi_registrasi($_POST);
-$ingat = ['nama_lengkap' => $d['nama_lengkap'], 'no_hp' => $d['no_hp'], 'email' => $d['email']];
+$ingat = [
+    'nama_lengkap' => trim((string) ($d['nama_lengkap'] ?? '')),
+    'no_hp'        => trim((string) ($d['no_hp'] ?? '')),
+    'email'        => trim((string) ($d['email'] ?? '')),
+];
 if ($err) {
     set_flash('error', $err);
     $_SESSION['old'] = $ingat;
