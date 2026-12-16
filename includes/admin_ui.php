@@ -7,25 +7,49 @@ function a_ikon(string $nama): string
     return '<i class="icon icon-' . e($nama) . '" aria-hidden="true"></i>';
 }
 
-/** Daftar cabang kos (data dummy multi-lokasi UI; siap disambungkan ke tabel cabang backend). */
+/** Ubah id_cabang database (angka) atau kode ('cabang-2') menjadi kode cabang 'cabang-N'; null bila kosong. */
+function a_kode_cabang_db($nilai): ?string
+{
+    if ($nilai === null || $nilai === '') {
+        return null;
+    }
+    if (is_int($nilai) || (is_string($nilai) && ctype_digit($nilai))) {
+        return 'cabang-' . (int) $nilai;
+    }
+    return is_string($nilai) ? $nilai : null;
+}
+
+/** Daftar cabang kos, dibaca dari tabel cabang (kunci: 'cabang-<id_cabang>'). Cadangan statis bila database belum tersedia. */
 function a_daftar_cabang(): array
 {
+    static $cache = null;
+    if ($cache !== null) {
+        return $cache;
+    }
+    $pdo = $GLOBALS['pdo'] ?? null;
+    if ($pdo instanceof PDO) {
+        try {
+            $hasil = [];
+            foreach ($pdo->query('SELECT id_cabang, nama_cabang, alamat, kota FROM cabang WHERE aktif ORDER BY id_cabang') as $c) {
+                $id = (int) $c['id_cabang'];
+                $hasil['cabang-' . $id] = [
+                    'nama'    => 'Cabang ' . $id . ' · ' . $c['nama_cabang'],
+                    'lengkap' => 'Kos Bu Nining ' . $id . ' (' . $c['nama_cabang'] . ')',
+                    'alamat'  => $c['alamat'] . ', ' . $c['kota'],
+                ];
+            }
+            if ($hasil) {
+                return $cache = $hasil;
+            }
+        } catch (Throwable $e) {
+            error_log('a_daftar_cabang: ' . $e->getMessage());
+        }
+    }
+    // Cadangan (tidak disimpan di cache supaya dicoba lagi bila koneksi baru tersedia).
     return [
-        'cabang-1' => [
-            'nama'    => 'Cabang 1 · Pisang Agung',
-            'lengkap' => 'Kos Bu Nining 1 (Pisang Agung)',
-            'alamat'  => 'Jl. Pisang Agung III No. 29, Malang',
-        ],
-        'cabang-2' => [
-            'nama'    => 'Cabang 2 · Soekarno Hatta',
-            'lengkap' => 'Kos Bu Nining 2 (Soekarno Hatta)',
-            'alamat'  => 'Jl. Soekarno Hatta Indah No. 14, Malang',
-        ],
-        'cabang-3' => [
-            'nama'    => 'Cabang 3 · Sigura-gura',
-            'lengkap' => 'Kos Bu Nining 3 (Sigura-gura)',
-            'alamat'  => 'Jl. Sigura-gura Barat No. 8, Malang',
-        ],
+        'cabang-1' => ['nama' => 'Cabang 1 · Pisang Agung', 'lengkap' => 'Kos Bu Nining 1 (Pisang Agung)', 'alamat' => 'Jl. Pisang Agung III No. 29, Malang'],
+        'cabang-2' => ['nama' => 'Cabang 2 · Bunga Merak',  'lengkap' => 'Kos Bu Nining 2 (Bunga Merak)',  'alamat' => 'Jl. Bunga Merak No. 12, Malang'],
+        'cabang-3' => ['nama' => 'Cabang 3 · Sigura-gura',  'lengkap' => 'Kos Bu Nining 3 (Sigura-gura)',  'alamat' => 'Jl. Sigura-gura Barat No. 7, Malang'],
     ];
 }
 
@@ -65,12 +89,13 @@ function a_cabang_aktif(): string
     return isset($daftar[$tersimpan]) ? $tersimpan : '';
 }
 
-/** Petakan nomor kamar database ke kode cabang (memakai kolom DB bila sudah tersedia dari backend). */
-function a_cabang_kamar(?string $nomorKamar, ?string $cabangDb = null): string
+/** Kode cabang sebuah kamar: dari id_cabang database bila ada; bila tidak, tebakan lama dari nomor kamar. */
+function a_cabang_kamar(?string $nomorKamar, $cabangDb = null): string
 {
     $daftar = a_daftar_cabang();
-    if ($cabangDb !== null && isset($daftar[$cabangDb])) {
-        return $cabangDb;
+    $kode = a_kode_cabang_db($cabangDb);
+    if ($kode !== null && isset($daftar[$kode])) {
+        return $kode;
     }
     $no = (int) preg_replace('/\D+/', '', (string) $nomorKamar);
     if ($no >= 1 && $no <= 8) {
@@ -85,34 +110,20 @@ function a_cabang_kamar(?string $nomorKamar, ?string $cabangDb = null): string
     return 'cabang-1';
 }
 
-/**
- * Nomor kamar lokal per cabang (setiap cabang selalu mulai dari Kamar 1, tidak meneruskan Kamar 09 / 15).
- * Jika backend nanti sudah menyimpan nomor per cabang di kolom nomor_kamar_cabang, otomatis dipakai.
- */
-function a_nomor_kamar_tampil(?string $nomorKamar, ?string $cabangDb = null): string
+/** Nomor kamar untuk tampilan. Nomor sudah unik per cabang di database, jadi ditampilkan apa adanya (tanpa dikurangi). */
+function a_nomor_kamar_tampil(?string $nomorKamar, $cabangDb = null): string
 {
     $no = (int) preg_replace('/\D+/', '', (string) $nomorKamar);
-    if ($no <= 0) {
-        return (string) $nomorKamar;
-    }
-    if ($cabangDb !== null && $cabangDb !== '') {
-        return (string) $no;
-    }
-    if ($no >= 1 && $no <= 8) {
-        return (string) $no;          // Cabang 1: 1..8
-    }
-    if ($no >= 9 && $no <= 14) {
-        return (string) ($no - 8);    // Cabang 2: 1..6 (bukan 09..14)
-    }
-    return (string) ($no - 14);       // Cabang 3: 1..6 (bukan 15..20)
+    return $no > 0 ? (string) $no : (string) $nomorKamar;
 }
 
-/** Petakan ID pengeluaran ke cabang dummy bila kolom cabang dari backend belum tersedia. */
-function a_cabang_pengeluaran(int $idPengeluaran, ?string $cabangDb = null): string
+/** Kode cabang sebuah pengeluaran: dari id_cabang database bila ada; bila tidak, pembagian dummy lama. */
+function a_cabang_pengeluaran(int $idPengeluaran, $cabangDb = null): string
 {
     $daftar = a_daftar_cabang();
-    if ($cabangDb !== null && isset($daftar[$cabangDb])) {
-        return $cabangDb;
+    $kode = a_kode_cabang_db($cabangDb);
+    if ($kode !== null && isset($daftar[$kode])) {
+        return $kode;
     }
     $kunci = array_keys($daftar);
     return $kunci[$idPengeluaran % count($kunci)];
