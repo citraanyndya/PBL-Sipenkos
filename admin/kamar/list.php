@@ -7,7 +7,7 @@ $judul_halaman = "Kelola Daftar Kamar";
 
 $cabangAktif = a_cabang_aktif();
 $kw = trim($_GET['q'] ?? '');
-$semuaKamar = $pdo->query("SELECT * FROM kamar ORDER BY nomor_kamar")->fetchAll();
+$semuaKamar = $pdo->query("SELECT * FROM kamar ORDER BY id_cabang, LENGTH(nomor_kamar), nomor_kamar")->fetchAll();
 $daftar = [];
 foreach ($semuaKamar as $r) {
     $kdCab = a_cabang_kamar($r['nomor_kamar'], $r['id_cabang'] ?? null);

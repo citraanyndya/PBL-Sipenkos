@@ -14,15 +14,16 @@ function validasi_registrasi(array $in): array
     $d = [
         'nama_lengkap' => input_str($in, 'nama_lengkap', 100),
         'no_hp'        => input_str($in, 'no_hp', 15),
-        'username'     => input_str($in, 'username', 50),
+        'email'        => mb_strtolower(input_str($in, 'email', 120)),
         'password'     => is_string($in['password'] ?? null) ? $in['password'] : '',
         'konfirmasi'   => is_string($in['konfirmasi'] ?? null) ? $in['konfirmasi'] : '',
     ];
     $err = [];
     if ($d['nama_lengkap'] === '') { $err[] = 'Nama lengkap wajib diisi.'; }
-    if (!preg_match('/^[0-9+]{8,15}$/', $d['no_hp'])) { $err[] = 'Nomor HP hanya berisi angka (8-15 digit).'; }
-    if (!preg_match('/^[A-Za-z0-9_.-]{3,50}$/', $d['username'])) { $err[] = 'Username 3-50 karakter: huruf, angka, titik, garis bawah, atau strip.'; }
-    if (strlen($d['password']) < 8) { $err[] = 'Kata sandi minimal 8 karakter.'; }
+    if (!preg_match('/^(\+62|62|0)8[1-9][0-9]{7,10}$/', $d['no_hp'])) { $err[] = 'Nomor HP tidak valid. Gunakan format 08xxx, 10–13 digit.'; }
+    if (!filter_var($d['email'], FILTER_VALIDATE_EMAIL) || strlen($d['email']) < 5) { $err[] = 'Alamat email tidak valid.'; }
+    if (strlen($d['password']) < SANDI_MIN) { $err[] = 'Kata sandi minimal ' . SANDI_MIN . ' karakter.'; }
+    if (strlen($d['password']) > SANDI_MAKS) { $err[] = 'Kata sandi maksimal ' . SANDI_MAKS . ' karakter.'; }
     if ($d['password'] !== $d['konfirmasi']) { $err[] = 'Konfirmasi kata sandi tidak sama.'; }
     return [$d, $err];
 }

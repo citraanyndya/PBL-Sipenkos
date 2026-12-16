@@ -7,7 +7,7 @@ $judul_halaman = "Reservasi & Verifikasi";
 
 $cabangAktif = a_cabang_aktif();
 $filterStatus = input_str($_GET, 'status', 25);
-$allowedFilter = ['', 'siap_verifikasi', 'menunggu_bayar', 'diterima', 'ditolak', 'kedaluwarsa', 'menunggu_verifikasi'];
+$allowedFilter = ['', 'siap_verifikasi', 'menunggu_bayar', 'diterima', 'menunggu_verifikasi'];
 if (!in_array($filterStatus, $allowedFilter, true)) {
     $filterStatus = '';
 }
@@ -50,8 +50,6 @@ $hitung = [
     'siap_verifikasi' => 0,
     'menunggu_bayar'  => 0,
     'diterima'        => 0,
-    'ditolak'         => 0,
-    'kedaluwarsa'     => 0,
 ];
 $daftar = [];
 
@@ -127,8 +125,6 @@ require_once __DIR__ . '/../../includes/header.php';
             'siap_verifikasi' => 'Siap Verifikasi (' . $hitung['siap_verifikasi'] . ')',
             'menunggu_bayar'  => 'Belum Bayar (' . $hitung['menunggu_bayar'] . ')',
             'diterima'        => 'Disetujui (' . $hitung['diterima'] . ')',
-            'ditolak'         => 'Ditolak (' . $hitung['ditolak'] . ')',
-            'kedaluwarsa'     => 'Kedaluwarsa (' . $hitung['kedaluwarsa'] . ')',
         ], $filterStatus) ?>
 
         <form method="get" action="list.php" class="toolbar-right">
@@ -140,8 +136,8 @@ require_once __DIR__ . '/../../includes/header.php';
             </select>
             <label class="search">
                 <?= a_ikon('search') ?>
-                <span class="sr-only">Cari nama, HP, atau kode booking</span>
-                <input type="search" name="q" value="<?= e($kw) ?>" placeholder="Nama, HP, atau kode INV-BN..." autocomplete="off">
+                <span class="sr-only">Cari nama</span>
+                <input type="search" name="q" value="<?= e($kw) ?>" placeholder=" Cari Nama..." autocomplete="off">
             </label>
             <button type="submit" class="btn btn-primary btn-md">Cari</button>
         </form>
