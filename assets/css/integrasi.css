@@ -119,6 +119,56 @@ button.btn-link {
     cursor: pointer;
 }
 
+dialog.fe-image-lightbox {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    width: 100vw;
+    max-width: none;
+    height: 100vh;
+    max-height: none;
+    margin: 0;
+    padding: 48px 16px 16px;
+    color: #fff;
+    background: #101828e8;
+    border: 0;
+}
+
+dialog.fe-image-lightbox:not([open]) {
+    display: none;
+}
+
+dialog.fe-image-lightbox::backdrop {
+    background: #101828e8;
+}
+
+img[data-zoom] {
+    cursor: zoom-in;
+}
+
+.fe-image-lightbox img {
+    max-width: min(100%, 1200px);
+    max-height: calc(100vh - 80px);
+    object-fit: contain;
+    border-radius: 8px;
+}
+
+.fe-image-lightbox-close {
+    position: absolute;
+    top: 10px;
+    right: 14px;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    color: #101828;
+    font-size: 30px;
+    line-height: 1;
+    background: #fff;
+    border-radius: 50%;
+}
+
 .logout-button {
     display: flex;
     align-items: center;
@@ -406,6 +456,34 @@ button.btn-link {
 
 .dialog-keluar .btn-keluar:hover {
     background: #b91c1c;
+}
+
+/* Tombol kirim bukti pembayaran */
+.btn-kirim-bayar {
+    display: block;
+    width: 100%;
+    margin-top: 8px;
+    padding: 14px 20px;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    color: #fff;
+    background: #1570ef;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background .15s, transform .1s;
+    letter-spacing: .01em;
+}
+.btn-kirim-bayar:hover:not(:disabled) {
+    background: #1055c8;
+}
+.btn-kirim-bayar:active:not(:disabled) {
+    transform: scale(.98);
+}
+.btn-kirim-bayar:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
 }
 
 /* ==========================================================================

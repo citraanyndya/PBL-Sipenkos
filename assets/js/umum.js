@@ -5,6 +5,40 @@
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var rupiah = function (n) { return "Rp " + Number(n || 0).toLocaleString("id-ID"); };
 
+  /* Pratinjau gambar tanpa meninggalkan halaman */
+  document.addEventListener("click", function (e) {
+    var pemicu = e.target.closest("[data-zoom]");
+    if (!pemicu) return;
+    e.preventDefault();
+
+    var dialog = document.createElement("dialog");
+    dialog.className = "fe-image-lightbox";
+    dialog.setAttribute("aria-label", "Pratinjau gambar");
+    var tutup = document.createElement("button");
+    tutup.type = "button";
+    tutup.className = "fe-image-lightbox-close";
+    tutup.setAttribute("aria-label", "Tutup pratinjau");
+    tutup.textContent = "×";
+    var gambar = document.createElement("img");
+    gambar.src = pemicu.getAttribute("data-zoom");
+    gambar.alt = pemicu.getAttribute("data-zoom-alt") || pemicu.getAttribute("alt") || "";
+    dialog.appendChild(tutup);
+    dialog.appendChild(gambar);
+    document.body.appendChild(dialog);
+
+    var tutupDialog = function () {
+      if (dialog.open && dialog.close) dialog.close();
+      dialog.remove();
+    };
+    tutup.addEventListener("click", tutupDialog);
+    dialog.addEventListener("click", function (event) {
+      if (event.target === dialog) tutupDialog();
+    });
+    dialog.addEventListener("close", function () { dialog.remove(); }, { once: true });
+    if (dialog.showModal) dialog.showModal();
+    else dialog.setAttribute("open", "");
+  });
+
   /* 1. Sidebar penghuni di layar kecil */
   var sidebar = $("#sidebar"), overlay = $("#sidebarOverlay"), navbar = $(".main-area .navbar-container");
   if (sidebar && navbar) {

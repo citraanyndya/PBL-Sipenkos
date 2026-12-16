@@ -77,7 +77,7 @@
     .stat-label { font-size: 14px; }
 
     .toolbar { flex-direction: column; gap: 12px; }
-    .chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+    .chips { flex-wrap: wrap; overflow: visible; padding-bottom: 2px; }
     .chips::-webkit-scrollbar { display: none; }
     .toolbar-right { flex-direction: column; align-items: stretch; width: 100%; }
     .search, .search-sm, .search-md, .search-xs { width: 100%; }
@@ -108,7 +108,9 @@
 
     .notif-item { flex-wrap: wrap; padding: 14px 16px; gap: 12px; }
     .notif-body { flex-basis: calc(100% - 80px); }
-    .notif-item .badge { margin-left: 50px; }
+    .notif-item .badge { margin-left: 0; }
+    .notif-meta { flex-direction: row; align-items: center; gap: 10px; margin-left: 50px; }
+    .notif-aksi { margin-left: auto; }
     .notif-text { font-size: 14px; }
 
     .rule-edit { flex-wrap: wrap; }

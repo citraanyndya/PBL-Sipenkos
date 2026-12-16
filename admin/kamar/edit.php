@@ -72,7 +72,7 @@ require_once __DIR__ . '/../../includes/header.php';
         </div>
         <div class="field">
             <label class="field-label" for="foto_kamar">Ganti Foto Kamar (opsional)</label>
-            <?php if ($kamar['foto_kamar']): ?><img class="photo-small" src="<?= e(url_foto_kamar($kamar['foto_kamar'])) ?>" alt="Foto kamar"><?php endif; ?>
+            <?php if ($kamar['foto_kamar']): ?><img class="photo-small" src="<?= e(url_foto_kamar($kamar['foto_kamar'])) ?>" alt="Foto kamar" data-zoom="<?= e(url_foto_kamar($kamar['foto_kamar'])) ?>" data-zoom-alt="Foto kamar <?= e($kamar['nomor_kamar']) ?>"><?php endif; ?>
             <input class="input" type="file" id="foto_kamar" name="foto_kamar" accept="image/jpeg,image/png">
         </div>
         <div class="field">

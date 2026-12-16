@@ -63,7 +63,7 @@ fe_awal_penghuni($pdo, 'Detail Laporan Kerusakan', ['laporan-kerusakan'], 'lapor
 
       <?php if ($lap['foto_kerusakan']): ?>
         <h2 class="sub-judul">Foto Kerusakan</h2>
-        <img class="foto-laporan" src="<?= e(url_berkas('kerusakan', $lap['foto_kerusakan'])) ?>" alt="Foto kerusakan yang kamu laporkan">
+        <img class="foto-laporan" src="<?= e(url_berkas('kerusakan', $lap['foto_kerusakan'])) ?>" alt="Foto kerusakan yang kamu laporkan" data-zoom="<?= e(url_berkas('kerusakan', $lap['foto_kerusakan'])) ?>" data-zoom-alt="Foto kerusakan yang kamu laporkan">
       <?php endif; ?>
 
       <p class="catatan-pelapor">
