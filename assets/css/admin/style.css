@@ -308,7 +308,7 @@ svg.icon { background: none; -webkit-mask: none; mask: none; }
 .btn-secondary:hover { background: var(--surface-2); border-color: #d1d5db; }
 .btn-ghost { padding-left: 3px; padding-right: 3px; color: var(--primary); }
 .btn-ghost:hover { text-decoration: underline; }
-.btn-danger-outline { background: var(--surface); border-color: var(--danger-border); color: var(--danger-strong); }
+.btn-danger-outline { background: var(--surface); border-color: var(--danger-border); color: var(--danger-strong); margin-left: 40px;}
 .btn-danger-outline:hover { background: #fef2f2; }
 .btn-danger { background: var(--danger-strong); color: #fff; }
 .btn-danger:hover { background: #b91c1c; }
