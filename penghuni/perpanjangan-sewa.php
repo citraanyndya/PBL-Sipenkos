@@ -6,7 +6,7 @@ require_once __DIR__ . '/../includes/koneksi.php';
 require_once __DIR__ . '/../includes/fe.php';
 $sewa = fe_wajib_aktif($pdo);
 $berjalan = fe_pemesanan_berjalan($pdo);
-$tipe = fe_daftar_tipe($pdo);
+$tipe = fe_daftar_tipe($pdo, (int) $sewa['id_cabang']);
 fe_awal_penghuni($pdo, 'Perpanjangan Sewa', ['perpanjangan-sewa'], 'perpanjangan');
 ?>
   <div class="perpanjangan-heading"><h1>Perpanjangan Sewa</h1><p>Pilih durasi untuk memperpanjang masa sewa kamu</p></div>

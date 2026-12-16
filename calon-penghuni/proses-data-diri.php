@@ -4,12 +4,12 @@ wajib_role('penghuni');
 require_once __DIR__ . '/../includes/koneksi.php';
 require_once __DIR__ . '/../includes/validasi.php';
 require_once __DIR__ . '/../includes/upload.php';
+require_once __DIR__ . '/../includes/fe.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     redirect('data-diri.php');
 }
 csrf_verify();
-require_once __DIR__ . '/../includes/fe.php';
 $u = (int) $_SESSION['user_id'];
 
 $d = [

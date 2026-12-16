@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../includes/auth.php';
 wajib_role('penghuni');
 require_once __DIR__ . '/../includes/koneksi.php';
+require_once __DIR__ . '/../includes/fe.php';
 require_once __DIR__ . '/../includes/validasi.php';
 require_once __DIR__ . '/../includes/upload.php';
 $app = require __DIR__ . '/../includes/config.php';
