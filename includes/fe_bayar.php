@@ -39,7 +39,7 @@ function fe_form_bayar(array $p, float $terbayar, string $kembali, array $app): 
         <small class="catatan" id="catatanBukti">Format JPG/PNG, maks. 5 MB.</small>
         <img id="previewBukti" class="preview-bukti" alt="Pratinjau" hidden>
       </div>
-      <button type="submit" class="btn btn-primary btn-full btn-lg" id="submitPayment" disabled>Kirim Bukti Transfer</button>
+      <button type="submit" class="btn-kirim-bayar" id="submitPayment" disabled>Kirim Bukti Transfer</button>
     </form>
     <?php
 }
