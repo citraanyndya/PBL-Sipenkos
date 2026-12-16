@@ -81,7 +81,7 @@ $namaTampil = $_SESSION['nama'] ?? 'Admin';
                 <span class="topbar-kos">Kos Bu Nining</span>
             </div>
             <div class="topbar-right">
-                <a href="<?= e($base) ?>notifikasi/list.php" class="icon-btn notif-btn" aria-label="Notifikasi">
+                <a href="<?= e($base) ?>admin/notifikasi/list.php" class="icon-btn notif-btn" aria-label="Notifikasi">
                     <?= a_ikon('bell') ?><?php if ($notifBaru > 0): ?><span class="notif-dot"></span><?php endif; ?>
                 </a>
                 <span class="topbar-divider"></span>

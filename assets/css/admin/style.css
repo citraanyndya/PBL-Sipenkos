@@ -1,4 +1,4 @@
-@font-face { font-family: "Poppins"; font-weight: 400; font-style: normal; font-display: swap; src: url("../../fonts/poppins-400.woff2") format("woff2"); }
+﻿@font-face { font-family: "Poppins"; font-weight: 400; font-style: normal; font-display: swap; src: url("../../fonts/poppins-400.woff2") format("woff2"); }
 @font-face { font-family: "Poppins"; font-weight: 500; font-style: normal; font-display: swap; src: url("../../fonts/poppins-500.woff2") format("woff2"); }
 @font-face { font-family: "Poppins"; font-weight: 600; font-style: normal; font-display: swap; src: url("../../fonts/poppins-600.woff2") format("woff2"); }
 @font-face { font-family: "Poppins"; font-weight: 700; font-style: normal; font-display: swap; src: url("../../fonts/poppins-700.woff2") format("woff2"); }
@@ -626,7 +626,7 @@ body.modal-open { overflow: hidden; }
 .result-text { margin-top: 10px; font-size: 13px; line-height: 19px; color: var(--muted); }
 .modal-center .modal-actions { margin-top: 16px; }
 
-/* Daftar detail (label · nilai) */
+/* Daftar detail (label Â· nilai) */
 .detail-list { display: flex; flex-direction: column; }
 .detail-row {
     display: flex;
@@ -768,17 +768,17 @@ body.modal-open { overflow: hidden; }
 .dashboard-card-pad .card-head { padding-bottom: 8px; }
 .occupancy-card .card-head { padding-bottom: 0; margin-bottom: 18px; }
 
-/* Data penghuni – modal KTP (28) */
+/* Data penghuni â€“ modal KTP (28) */
 .doc-layout { display: grid; grid-template-columns: 280px 1fr; gap: 24px; align-items: start; }
 .doc-layout .media { width: 280px; height: 180px; }
 .doc-layout .detail-row { min-height: 39px; }
 
-/* Verifikasi – modal bukti transfer (32/33B) */
+/* Verifikasi â€“ modal bukti transfer (32/33B) */
 .proof-layout { display: grid; grid-template-columns: 200px 1fr; gap: 24px; align-items: start; }
 .proof-layout .media { width: 200px; height: 380px; border: 1px solid var(--border); }
 .proof-layout .note-box { margin-top: 20px; }
 
-/* Laporan kerusakan – modal (38/39b) */
+/* Laporan kerusakan â€“ modal (38/39b) */
 .report-layout { display: grid; grid-template-columns: 300px 1fr; gap: 24px; align-items: start; }
 .report-layout .media { width: 300px; height: 190px; }
 .report-desc { margin-top: 20px; }
@@ -788,7 +788,7 @@ body.modal-open { overflow: hidden; }
 .modal-section .field-label { display: block; margin-bottom: 8px; font-size: 14px; color: var(--text-2); font-weight: 400; }
 .readonly-box { min-height: 64px; padding: 11px 13px; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 14px; color: var(--text); }
 
-/* Kebijakan & aturan (42–44) */
+/* Kebijakan & aturan (42â€“44) */
 .rules-card { padding: 24px; display: flex; flex-direction: column; gap: 12px; }
 .rules-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0; padding-bottom: 0; }
 .rules-head-title { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 600; }
@@ -970,3 +970,8 @@ body.modal-open { overflow: hidden; }
 .detail-row { min-height: 40px; padding: 10px 0; }
 [data-banner-slot]:empty { display: none; }
 .search-md { width: 240px; }
+
+/* --- Notifikasi admin: class tambahan halaman list.php --- */
+.notif-detail { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.notif-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; }
+.notif-aksi { flex-shrink: 0; }
