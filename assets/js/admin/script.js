@@ -75,11 +75,29 @@
     function initSidebar() {
         var body = document.body;
         $$('[data-sidebar-toggle]').forEach(function (btn) {
-            btn.addEventListener('click', function () { body.classList.toggle('sidebar-open'); });
+            btn.addEventListener('click', function () {
+                var open = !body.classList.contains('sidebar-open');
+                body.classList.toggle('sidebar-open', open);
+                btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            });
         });
         $$('[data-sidebar-close]').forEach(function (el) {
-            el.addEventListener('click', function () { body.classList.remove('sidebar-open'); });
+            el.addEventListener('click', function () {
+                body.classList.remove('sidebar-open');
+                $$('[data-sidebar-toggle]').forEach(function (btn) { btn.setAttribute('aria-expanded', 'false'); });
+            });
         });
+        document.addEventListener('keydown', function (e) {
+            if (e.key !== 'Escape' || !body.classList.contains('sidebar-open')) { return; }
+            body.classList.remove('sidebar-open');
+            $$('[data-sidebar-toggle]').forEach(function (btn) { btn.setAttribute('aria-expanded', 'false'); });
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initSidebar, { once: true });
+    } else {
+        initSidebar();
     }
 
     /* 3. Dropdown ======================================================== */
@@ -918,6 +936,26 @@
 
     /* --- 41 · Notifikasi ----------------------------------------------- */
     Pages.notifikasi = function () {
+        var filter = $('#notif-filter');
+        var serverList = $('#notif-list');
+        if (filter && serverList) {
+            var serverItems = $$('.notif-item', serverList);
+            var emptyState = $('#notif-kosong', serverList);
+            filter.addEventListener('click', function (e) {
+                var btn = e.target.closest('[data-filter]');
+                if (!btn) { return; }
+                $$('.chip', filter).forEach(function (chip) { chip.classList.toggle('is-active', chip === btn); });
+                var val = btn.getAttribute('data-filter');
+                var shown = 0;
+                serverItems.forEach(function (item) {
+                    var match = val === 'semua' || (val === 'baru' && item.getAttribute('data-baru') === '1') || item.getAttribute('data-jenis') === val;
+                    item.hidden = !match;
+                    if (match) { shown++; }
+                });
+                if (emptyState) { emptyState.hidden = shown > 0; }
+            });
+            return;
+        }
         var list = $('[data-list]');
         function refresh() {
             var unread = $$('.notif-item.is-unread', list).length;
@@ -1101,7 +1139,6 @@
 
     /* Init ============================================================== */
     document.addEventListener('DOMContentLoaded', function () {
-        initSidebar();
         initDropdowns();
         initLists();
         syncRowActions();

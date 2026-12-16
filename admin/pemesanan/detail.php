@@ -127,7 +127,6 @@ require_once __DIR__ . '/../../includes/header.php';
                          data-zoom-alt="Bukti Pembayaran · <?= e($p['nama_lengkap']) ?> (<?= rupiah($buktiUtama['jml_bayar']) ?>)">
                     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center">
                         <span class="table-note">Klik gambar untuk memperbesar</span>
-                        <a class="link" href="<?= e($urlBuktiUtama) ?>" target="_blank" rel="noopener">Buka Tab Baru &nearr;</a>
                     </div>
                 <?php else: ?>
                     <div class="doc-empty-state">
@@ -226,7 +225,6 @@ require_once __DIR__ . '/../../includes/header.php';
                          data-zoom-alt="Foto KTP · <?= e($p['nama_lengkap']) ?> (NIK <?= e($p['nik'] ?: '-') ?>)">
                     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center">
                         <span class="table-note">Klik foto KTP untuk memperbesar</span>
-                        <a class="link" href="<?= e($urlKtp) ?>" target="_blank" rel="noopener">Buka Tab Baru &nearr;</a>
                     </div>
                 <?php else: ?>
                     <div class="doc-empty-state">

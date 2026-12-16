@@ -54,8 +54,7 @@ if (!$lap): ?>
         <div class="detail-row"><span class="detail-label">Keterangan penghuni</span><span class="detail-value"><?= nl2br(e($isi)) ?></span></div>
         <div class="detail-row"><span class="detail-label">Foto kerusakan</span><span class="detail-value">
             <?php if ($lap['foto_kerusakan']): ?>
-                <a class="link" href="<?= e(url_berkas('kerusakan', $lap['foto_kerusakan'])) ?>" target="_blank" rel="noopener">Buka foto ukuran penuh</a>
-                <img src="<?= e(url_berkas('kerusakan', $lap['foto_kerusakan'])) ?>" alt="Foto kerusakan dari <?= e($lap['nama_lengkap']) ?>" style="display:block;max-width:360px;margin-top:10px;border-radius:8px">
+                <img class="doc-preview-img" data-zoom="<?= e(url_berkas('kerusakan', $lap['foto_kerusakan'])) ?>" data-zoom-alt="Foto kerusakan dari <?= e($lap['nama_lengkap']) ?>" src="<?= e(url_berkas('kerusakan', $lap['foto_kerusakan'])) ?>" alt="Foto kerusakan dari <?= e($lap['nama_lengkap']) ?>" style="display:block;max-width:360px;margin-top:10px;border-radius:8px">
             <?php else: ?>
                 - (penghuni tidak melampirkan foto)
             <?php endif; ?>

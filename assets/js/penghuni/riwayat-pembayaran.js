@@ -1,18 +1,36 @@
-/* Riwayat pembayaran: filter bulan (kirim form GET) dan dialog bukti (gambar dari server). */
+/* Riwayat pembayaran: filter bulan auto-submit + dialog lihat bukti */
 (function () {
-  "use strict";
-  var pilih = document.getElementById("filterBulan");
-  if (pilih) pilih.addEventListener("change", function () { document.getElementById("formFilter").submit(); });
-  var dialog = document.getElementById("dialogBukti");
-  var gambar = document.getElementById("gambarBukti");
-  if (!dialog) return;
-  document.querySelectorAll(".btn-lihat-bukti").forEach(function (b) {
-    b.addEventListener("click", function () {
-      gambar.src = b.dataset.bukti;
-      if (dialog.showModal) dialog.showModal(); else dialog.setAttribute("open", "");
+    'use strict';
+
+    // Auto-submit saat pilih bulan
+    var select = document.getElementById('filterBulan');
+    if (select) {
+        select.addEventListener('change', function () {
+            document.getElementById('formFilter').submit();
+        });
+    }
+
+    // Dialog lihat bukti
+    var dialog  = document.getElementById('dialogBukti');
+    var gambar  = document.getElementById('gambarBukti');
+    var lblTgl  = document.getElementById('dialogTgl');
+    if (!dialog) return;
+
+    document.querySelectorAll('.btn-lihat-bukti').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            gambar.src   = btn.dataset.bukti || '';
+            if (lblTgl) lblTgl.textContent = btn.dataset.tgl || '';
+            if (dialog.showModal) {
+                dialog.showModal();
+            } else {
+                dialog.setAttribute('open', '');
+            }
+        });
     });
-  });
-  var tutup = document.getElementById("tutupBukti");
-  if (tutup) tutup.addEventListener("click", function () { dialog.close(); });
-  dialog.addEventListener("click", function (e) { if (e.target === dialog) dialog.close(); });
+
+    var tutup = document.getElementById('tutupBukti');
+    if (tutup) tutup.addEventListener('click', function () { dialog.close(); });
+    dialog.addEventListener('click', function (e) {
+        if (e.target === dialog) dialog.close();
+    });
 })();
