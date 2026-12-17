@@ -88,6 +88,7 @@ function fe_akhir_calon(array $js = []): void
     echo '<p class="footer-location">Kos Bu Nining · Malang, Jawa Timur</p><div class="kontak"><span>📍 Tersedia di beberapa lokasi di Malang</span><span>💬 WhatsApp 0854-4421-1076</span><span>⏰ Jam bertamu 07.00–22.00 WIB</span></div>';
     echo '<div class="copyright">© 2026 SIPENKOS - Kos Bu Nining Malang</div></footer>';
     echo '<script src="../assets/js/umum.js"></script>';
+    echo '<script src="../assets/js/common/notifikasi-filter.js"></script>';
     foreach ($js as $j) {
         echo '<script src="../assets/js/' . e($j) . '.js"></script>';
     }
@@ -135,7 +136,7 @@ function fe_awal_penghuni(PDO $pdo, string $judul, array $css = [], string $akti
     echo '<div class="ph-body">'
         . '<header class="ph-topbar">'
         . '<div class="ph-topbar-left">'
-        . '<button type="button" class="ph-icon-btn ph-sidebar-toggle" id="phSidebarToggle" aria-label="Buka menu">'
+        . '<button type="button" class="ph-icon-btn ph-sidebar-toggle" id="phSidebarToggle" aria-label="Buka menu" aria-expanded="false" aria-controls="phSidebar">'
         . '<i class="icon icon-menu" aria-hidden="true"></i></button>'
         . '<a href="dashboard.php" class="ph-logo" aria-label="SIPENKOS">'
         . '<span>SIPENK</span>'
@@ -166,15 +167,10 @@ function fe_akhir_penghuni(array $js = []): void
     echo '</main></div></div>';
     echo '<div class="ph-sidebar-backdrop" id="phBackdrop"></div>';
     echo '<script src="../assets/js/umum.js"></script>';
+    echo '<script src="../assets/js/common/notifikasi-filter.js"></script>';
     foreach ($js as $j) {
         echo '<script src="../assets/js/' . e($j) . '.js"></script>';
     }
-    echo '<script>'
-        . 'var t=document.getElementById("phSidebarToggle"),s=document.getElementById("phSidebar"),b=document.getElementById("phBackdrop");'
-        . 'function ph_close(){s.classList.remove("ph-open");b.classList.remove("ph-open");}'
-        . 'if(t){t.addEventListener("click",function(){var o=s.classList.toggle("ph-open");b.classList.toggle("ph-open",o);});}'
-        . 'if(b){b.addEventListener("click",ph_close);}'
-        . '</script>';
     echo '</body></html>';
 }
 

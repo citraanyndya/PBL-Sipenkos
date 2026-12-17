@@ -252,32 +252,4 @@ require_once __DIR__ . '/../../includes/header.php';
     </p>
 </div>
 
-<script>
-(function () {
-    const filter  = document.getElementById('notif-filter');
-    const list    = document.getElementById('notif-list');
-    const kosong  = document.getElementById('notif-kosong');
-    const items   = Array.from(list.querySelectorAll('.notif-item'));
-
-    filter.addEventListener('click', function (e) {
-        const btn = e.target.closest('[data-filter]');
-        if (!btn) return;
-
-        filter.querySelectorAll('.chip').forEach(c => c.classList.remove('is-active'));
-        btn.classList.add('is-active');
-
-        const val = btn.dataset.filter;
-        let tampil = 0;
-        items.forEach(function (item) {
-            const cocok = val === 'semua'
-                || (val === 'baru' && item.dataset.baru === '1')
-                || item.dataset.jenis === val;
-            item.style.display = cocok ? '' : 'none';
-            if (cocok) tampil++;
-        });
-        kosong.hidden = tampil > 0;
-    });
-})();
-</script>
-
 <?php require_once __DIR__ . '/../../includes/footer.php'; ?>
