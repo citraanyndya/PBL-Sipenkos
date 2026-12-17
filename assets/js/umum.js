@@ -54,7 +54,7 @@
     document.addEventListener("keydown", function (e) { if (e.key === "Escape") atur(false); });
   }
 
-  /* 1b. Menu burger navbar calon penghuni di layar kecil */
+  /* 1b. Menu burger calon penghuni di layar kecil */
   var burger = $("#menuBurger"), menuUtama = $("#menuUtama");
   if (burger && menuUtama) {
     var aturMenu = function (buka) {
@@ -68,6 +68,34 @@
     document.addEventListener("click", function (e) { if (!menuUtama.contains(e.target)) aturMenu(false); });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape") aturMenu(false); });
     window.addEventListener("resize", function () { if (window.innerWidth > 768) aturMenu(false); });
+  }
+
+  /* 1c. Sidebar penghuni aktif di layar kecil */
+  var sidebarPenghuni = $("#phSidebar");
+  var tombolSidebarPenghuni = $("#phSidebarToggle");
+  var backdropSidebarPenghuni = $("#phBackdrop");
+  if (sidebarPenghuni && tombolSidebarPenghuni && backdropSidebarPenghuni) {
+    var tutupSidebarPenghuni = function () {
+      sidebarPenghuni.classList.remove("ph-open");
+      backdropSidebarPenghuni.classList.remove("ph-open");
+      tombolSidebarPenghuni.setAttribute("aria-expanded", "false");
+    };
+    tombolSidebarPenghuni.addEventListener("click", function () {
+      var buka = !sidebarPenghuni.classList.contains("ph-open");
+      sidebarPenghuni.classList.toggle("ph-open", buka);
+      backdropSidebarPenghuni.classList.toggle("ph-open", buka);
+      tombolSidebarPenghuni.setAttribute("aria-expanded", buka ? "true" : "false");
+    });
+    backdropSidebarPenghuni.addEventListener("click", tutupSidebarPenghuni);
+    sidebarPenghuni.addEventListener("click", function (event) {
+      if (event.target.closest("a")) tutupSidebarPenghuni();
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape") tutupSidebarPenghuni();
+    });
+    window.addEventListener("resize", function () {
+      if (window.innerWidth > 768) tutupSidebarPenghuni();
+    });
   }
 
   /* 2. Konfirmasi aksi berisiko */

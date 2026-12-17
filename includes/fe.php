@@ -136,7 +136,7 @@ function fe_awal_penghuni(PDO $pdo, string $judul, array $css = [], string $akti
     echo '<div class="ph-body">'
         . '<header class="ph-topbar">'
         . '<div class="ph-topbar-left">'
-        . '<button type="button" class="ph-icon-btn ph-sidebar-toggle" id="phSidebarToggle" aria-label="Buka menu">'
+        . '<button type="button" class="ph-icon-btn ph-sidebar-toggle" id="phSidebarToggle" aria-label="Buka menu" aria-expanded="false" aria-controls="phSidebar">'
         . '<i class="icon icon-menu" aria-hidden="true"></i></button>'
         . '<a href="dashboard.php" class="ph-logo" aria-label="SIPENKOS">'
         . '<span>SIPENK</span>'
@@ -171,12 +171,6 @@ function fe_akhir_penghuni(array $js = []): void
     foreach ($js as $j) {
         echo '<script src="../assets/js/' . e($j) . '.js"></script>';
     }
-    echo '<script>'
-        . 'var t=document.getElementById("phSidebarToggle"),s=document.getElementById("phSidebar"),b=document.getElementById("phBackdrop");'
-        . 'function ph_close(){s.classList.remove("ph-open");b.classList.remove("ph-open");}'
-        . 'if(t){t.addEventListener("click",function(){var o=s.classList.toggle("ph-open");b.classList.toggle("ph-open",o);});}'
-        . 'if(b){b.addEventListener("click",ph_close);}'
-        . '</script>';
     echo '</body></html>';
 }
 
