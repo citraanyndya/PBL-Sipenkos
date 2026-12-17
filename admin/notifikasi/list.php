@@ -183,16 +183,27 @@ require_once __DIR__ . '/../../includes/header.php';
 <?php endif; ?>
 
 <div class="list-section">
-    <!-- Filter: hanya "Belum Dibaca" (klik lagi untuk menampilkan semua) -->
-    <?php if ($hitung['baru'] > 0): ?>
+    <!-- Filter chip -->
     <div class="toolbar">
         <div class="chips" role="group" aria-label="Filter notifikasi" id="notif-filter">
-            <button type="button" class="chip" id="chip-belum-dibaca" aria-pressed="false">
-                Belum Dibaca (<?= (int) $hitung['baru'] ?>)
+            <?php
+            $chips = [
+                'semua'        => 'Semua (' . $hitung['semua'] . ')',
+                'baru'         => 'Belum Dibaca (' . $hitung['baru'] . ')',
+                'reservasi'    => 'Reservasi (' . $hitung['reservasi'] . ')',
+                'pembayaran'   => 'Pembayaran (' . $hitung['pembayaran'] . ')',
+                'perpanjangan' => 'Perpanjangan (' . $hitung['perpanjangan'] . ')',
+                'kerusakan'    => 'Kerusakan (' . $hitung['kerusakan'] . ')',
+            ];
+            foreach ($chips as $key => $label): ?>
+            <button type="button"
+                    class="chip<?= $key === 'semua' ? ' is-active' : '' ?>"
+                    data-filter="<?= e($key) ?>">
+                <?= e($label) ?>
             </button>
+            <?php endforeach; ?>
         </div>
     </div>
-    <?php endif; ?>
 
     <!-- Daftar notifikasi -->
     <div class="card notif-list" style="margin-top:16px" id="notif-list">
@@ -243,25 +254,28 @@ require_once __DIR__ . '/../../includes/header.php';
 
 <script>
 (function () {
-    var chip   = document.getElementById('chip-belum-dibaca');
-    var list   = document.getElementById('notif-list');
-    var kosong = document.getElementById('notif-kosong');
-    if (!chip || !list) return;
+    const filter  = document.getElementById('notif-filter');
+    const list    = document.getElementById('notif-list');
+    const kosong  = document.getElementById('notif-kosong');
+    const items   = Array.from(list.querySelectorAll('.notif-item'));
 
-    var items = Array.prototype.slice.call(list.querySelectorAll('.notif-item'));
+    filter.addEventListener('click', function (e) {
+        const btn = e.target.closest('[data-filter]');
+        if (!btn) return;
 
-    chip.addEventListener('click', function () {
-        var aktif = !chip.classList.contains('is-active');
-        chip.classList.toggle('is-active', aktif);
-        chip.setAttribute('aria-pressed', aktif ? 'true' : 'false');
+        filter.querySelectorAll('.chip').forEach(c => c.classList.remove('is-active'));
+        btn.classList.add('is-active');
 
-        var tampil = 0;
+        const val = btn.dataset.filter;
+        let tampil = 0;
         items.forEach(function (item) {
-            var cocok = !aktif || item.getAttribute('data-baru') === '1';
+            const cocok = val === 'semua'
+                || (val === 'baru' && item.dataset.baru === '1')
+                || item.dataset.jenis === val;
             item.style.display = cocok ? '' : 'none';
             if (cocok) tampil++;
         });
-        if (kosong) kosong.hidden = tampil > 0;
+        kosong.hidden = tampil > 0;
     });
 })();
 </script>
