@@ -56,13 +56,13 @@ fe_awal_penghuni($pdo, 'Notifikasi', ['dashboard'], 'notifikasi');
 <?php endif; ?>
 
 <!-- Filter chip -->
-<div class="chip-filter" id="chipFilter">
-    <button type="button" class="chip aktif" data-filter="semua">Semua (<?= (int) $hitung['semua'] ?>)</button>
+<div class="chip-filter" id="chipFilter" role="group" aria-label="Filter notifikasi">
+    <button type="button" class="chip aktif" data-filter="semua" aria-pressed="true">Semua (<?= (int) $hitung['semua'] ?>)</button>
     <?php if ($jumlahBaru > 0): ?>
-    <button type="button" class="chip" data-filter="baru">Belum Dibaca (<?= (int) $jumlahBaru ?>)</button>
+    <button type="button" class="chip" data-filter="baru" aria-pressed="false">Belum Dibaca (<?= (int) $jumlahBaru ?>)</button>
     <?php endif; ?>
     <?php foreach ($konfJenis as $k => $j): if (($hitung[$k] ?? 0) === 0) continue; ?>
-    <button type="button" class="chip" data-filter="<?= e($k) ?>"><?= e($j['label']) ?> (<?= (int) $hitung[$k] ?>)</button>
+    <button type="button" class="chip" data-filter="<?= e($k) ?>" aria-pressed="false"><?= e($j['label']) ?> (<?= (int) $hitung[$k] ?>)</button>
     <?php endforeach; ?>
 </div>
 
@@ -185,6 +185,7 @@ fe_awal_penghuni($pdo, 'Notifikasi', ['dashboard'], 'notifikasi');
     box-shadow: 0 1px 3px #15233b08;
 }
 .notif-item {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 14px;
@@ -192,10 +193,18 @@ fe_awal_penghuni($pdo, 'Notifikasi', ['dashboard'], 'notifikasi');
     border-bottom: 1px solid var(--border-color);
     transition: background .15s;
 }
+[hidden] { display: none !important; }
 .notif-item:last-child { border-bottom: none; }
 .notif-item:hover { background: #f8fafc; }
 .notif-item.notif-baru { background: #f0f6ff; }
 .notif-item.notif-baru:hover { background: #e8f2fd; }
+.notif-item.notif-baru::before {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 3px;
+    content: "";
+    background: #2563eb;
+}
 .notif-ikon-box {
     flex-shrink: 0;
     display: grid;
@@ -280,28 +289,5 @@ fe_awal_penghuni($pdo, 'Notifikasi', ['dashboard'], 'notifikasi');
     .notif-detail { white-space: normal; }
 }
 </style>
-
-<script>
-(function () {
-    const filter = document.getElementById('chipFilter');
-    const list   = document.getElementById('notifList');
-    const kosong = document.getElementById('notifFilterKosong');
-    const items  = Array.from(list.querySelectorAll('.notif-item'));
-    filter.addEventListener('click', function (e) {
-        const btn = e.target.closest('[data-filter]');
-        if (!btn) return;
-        filter.querySelectorAll('.chip').forEach(c => c.classList.remove('aktif'));
-        btn.classList.add('aktif');
-        const val = btn.dataset.filter;
-        let n = 0;
-        items.forEach(function (item) {
-            const tampil = val === 'semua' || (val === 'baru' && item.dataset.baru === '1') || item.dataset.jenis === val;
-            item.style.display = tampil ? '' : 'none';
-            if (tampil) n++;
-        });
-        kosong.hidden = n > 0;
-    });
-})();
-</script>
 
 <?php fe_akhir_penghuni(); ?>

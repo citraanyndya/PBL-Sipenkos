@@ -28,6 +28,29 @@
   color: #667085;
 }
 
+.chip-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.chip-filter .chip {
+  padding: 6px 14px;
+  border: 1px solid #d0d5dd;
+  border-radius: 999px;
+  background: #fff;
+  color: #475467;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.chip-filter .chip:hover { background: #f2f4f7; }
+.chip-filter .chip.aktif { color: #175cd3; background: #eff8ff; border-color: #84caff; }
+.notif-kosong { padding: 28px 16px; text-align: center; color: #667085; }
+[hidden] { display: none !important; }
+
 /* Daftar & Item Notifikasi */
 .daftar-notifikasi {
   display: flex;

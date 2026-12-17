@@ -1145,7 +1145,8 @@
         initProgress();
         syncNotifDot();
         var mod = document.body.getAttribute('data-module');
-        if (mod && Pages[mod]) { Pages[mod](); }
+        if ($('#notif-filter') && $('#notif-list')) { Pages.notifikasi(); }
+        else if (mod && Pages[mod]) { Pages[mod](); }
         initModals();
     });
 })();
