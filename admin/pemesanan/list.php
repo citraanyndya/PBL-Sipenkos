@@ -20,10 +20,10 @@ $kw = input_str($_GET, 'q', 60);
 // Sesuai revisi dosen: gabungkan Data Reservasi dengan tabel pembayaran menggunakan LEFT JOIN.
 // Bila hasil LEFT JOIN pembayaran masih NULL (belum unggah bukti bayar), tombol verifikasi tidak dimunculkan.
 $stmt = $pdo->query(
-    "SELECT p.id_pemesanan, p.id_penghuni, p.tgl_pemesanan, p.tgl_mulai, p.durasi_bulan, p.total_tagihan,
+    "SELECT p.id_pemesanan, p.id_penghuni, p.kode_booking, p.tgl_pemesanan, p.tgl_mulai, p.durasi_bulan, p.total_tagihan,
             p.status_pesanan, p.id_pemesanan_asal,
             g.nama_lengkap, g.no_hp, g.foto_ktp,
-            k.nomor_kamar, k.kelas_kamar,
+            k.id_cabang, k.nomor_kamar, k.kelas_kamar,
             ka.nomor_kamar AS nomor_kamar_asal,
             b_stat.id_pembayaran_terakhir, b_stat.jml_bukti, b_stat.jml_menunggu, b_stat.tgl_bayar_terakhir
        FROM pemesanan p
@@ -151,7 +151,7 @@ require_once __DIR__ . '/../../includes/header.php';
                         <th>Tanggal &amp; Kode</th>
                         <th>Penghuni &amp; Jenis</th>
                         <th>Cabang &amp; Kamar</th>
-                        <th>Status Bayar &amp; Data</th>
+                        <th>Status Pembayaran</th>
                         <th class="ta-right">Aksi</th>
                     </tr>
                 </thead>
@@ -193,9 +193,6 @@ require_once __DIR__ . '/../../includes/header.php';
                                 <?php else: ?>
                                     <?= a_badge($r['status_pesanan']) ?>
                                 <?php endif; ?>
-                                <span data-ktp-slot="<?= (int) $r['id_penghuni'] ?>">
-                                    <?= $r['foto_ktp'] ? a_badge('ktp_menunggu', 'KTP Terlampir') : a_badge('neutral', 'KTP Menyusul') ?>
-                                </span>
                             </div>
                             <span class="col-sub">Total: <?= rupiah($r['total_tagihan']) ?></span>
                         </td>

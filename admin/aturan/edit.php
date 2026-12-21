@@ -42,14 +42,16 @@ require_once __DIR__ . '/../../includes/header.php';
                 <input type="hidden" name="id" value="<?= $id ?>">
                 <input class="input" type="text" name="nama_aturan" value="<?= e($nama) ?>" maxlength="100" placeholder="Judul aturan" aria-label="Judul aturan <?= $i + 1 ?>" required>
                 <textarea class="textarea" name="deskripsi_aturan" rows="2" maxlength="1000" placeholder="Deskripsi aturan" aria-label="Deskripsi aturan <?= $i + 1 ?>" required><?= e($desk) ?></textarea>
-                <div><button type="submit" class="btn btn-primary btn-sm">Simpan</button></div>
+                <div class="rule-actions">
+                    <button type="submit" class="btn btn-primary btn-sm">Simpan</button>
+                    <button type="submit" form="form-hapus-<?= $id ?>" class="btn btn-danger-outline btn-sm">Hapus</button>
+                </div>
             </form>
-            <form method="post" action="hapus.php" class="form-konfirmasi"
+            <form id="form-hapus-<?= $id ?>" method="post" action="hapus.php" class="form-konfirmasi rule-form-hidden"
                   data-konfirmasi="Yakin ingin menghapus aturan &quot;<?= e($a['nama_aturan']) ?>&quot;? Aturan juga hilang dari halaman penghuni."
                   data-tone="danger" data-ok="Ya, Hapus">
                 <?= csrf_field() ?>
                 <input type="hidden" name="id" value="<?= $id ?>">
-                <button type="submit" class="btn btn-danger-outline btn-sm">Hapus</button>
             </form>
         </div>
         <?php endforeach; ?>

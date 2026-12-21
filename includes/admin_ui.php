@@ -248,6 +248,35 @@ function a_chips(array $tabs, string $aktif, string $param = 'status'): string
     return $out . '</div>';
 }
 
+/** Ambil URL berkas privat dengan fallback gambar contoh bila file unggahan tidak ditemukan di disk (mis. data dummy / container baru). */
+function a_url_berkas(string $jenis, ?string $nama): ?string
+{
+    if ($nama === null || trim($nama) === '') {
+        return null;
+    }
+    $folder = ['ktp' => 'ktp', 'bukti' => 'bukti', 'kerusakan' => 'kerusakan'][$jenis] ?? null;
+    if ($folder === null) {
+        return null;
+    }
+    $bersih = basename($nama);
+    $fisik = dirname(__DIR__) . '/uploads/' . $folder . '/' . $bersih;
+    if (is_file($fisik)) {
+        return url_berkas($jenis, $bersih);
+    }
+    return a_fallback_berkas($jenis);
+}
+
+/** URL gambar cadangan per jenis berkas di panel Admin. */
+function a_fallback_berkas(string $jenis): string
+{
+    $peta = [
+        'ktp'       => 'assets/images/admin/ktp-siti-nurhaliza.jpg',
+        'bukti'     => 'assets/images/admin/bukti-transfer-bca.jpg',
+        'kerusakan' => 'assets/images/admin/foto-keran-bocor.jpg',
+    ];
+    return base_path() . ($peta[$jenis] ?? $peta['bukti']);
+}
+
 /** Baris orang (avatar + nama + sub). */
 function a_orang(string $nama, string $sub = ''): string
 {

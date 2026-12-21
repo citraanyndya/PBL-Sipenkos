@@ -3,34 +3,34 @@ require_once __DIR__ . '/../../includes/koneksi.php';
 require_once __DIR__ . '/../../includes/auth.php';
 require_once __DIR__ . '/../../includes/admin_ui.php';
 wajib_role('pengelola');
-$judul_halaman = "Tagihan & Riwayat";
+$judul_halaman = "Tagihan";
 
-// Mengikuti cabang yang dipilih di Dashboard (tanpa dropdown cabang di halaman ini)
 $cabangAktif = a_cabang_aktif();
-
-// Revisi: hapus filter Ditolak dan Terverifikasi
 $status = input_str($_GET, 'status', 20);
 $allowed = ['', 'belum_lunas', 'menunggu'];
 if (!in_array($status, $allowed, true)) {
     $status = '';
 }
-// Revisi: filter pencarian cukup berdasarkan nama saja
 $kw = input_str($_GET, 'q', 60);
 
-// 1) Tagihan pemesanan yang masih memiliki sisa tagihan -> dapat dikirimi pengingat "Tagih" (maks 1x/hari).
-$sqlTagihan = "SELECT p.id_pemesanan, p.tgl_pemesanan, p.tgl_mulai, p.durasi_bulan, p.total_tagihan, p.status_pesanan,
-                      g.nama_lengkap, k.nomor_kamar, k.kelas_kamar,
+// Daftar tagihan pemesanan yang masih memiliki sisa tagihan (tabel Riwayat Pembayaran Masuk dihapus sesuai revisi).
+$sqlTagihan = "SELECT p.id_pemesanan, p.kode_booking, p.tgl_pemesanan, p.tgl_mulai, p.durasi_bulan, p.total_tagihan, p.status_pesanan,
+                      g.nama_lengkap, k.id_cabang, k.nomor_kamar, k.kelas_kamar,
                       COALESCE(SUM(b.jml_bayar) FILTER (WHERE b.status_bayar = 'diterima'), 0) AS terbayar,
-                      COUNT(b.id_pembayaran) FILTER (WHERE b.status_bayar = 'menunggu') AS jml_menunggu
+                      COUNT(b.id_pembayaran) FILTER (WHERE b.status_bayar = 'menunggu') AS jml_menunggu,
+                      (SELECT MAX(t.tgl_tagih) FROM penagihan t WHERE t.id_pemesanan = p.id_pemesanan) AS tgl_tagih_terakhir
                  FROM pemesanan p
                  JOIN penghuni g ON g.id_penghuni = p.id_penghuni
                  JOIN kamar k ON k.id_kamar = p.id_kamar
                  LEFT JOIN pembayaran b ON b.id_pemesanan = p.id_pemesanan
                 WHERE p.status_pesanan IN ('diterima', 'menunggu_verifikasi')
-                GROUP BY p.id_pemesanan, g.nama_lengkap, k.nomor_kamar, k.kelas_kamar
+                GROUP BY p.id_pemesanan, p.kode_booking, g.nama_lengkap, k.id_cabang, k.nomor_kamar, k.kelas_kamar
                HAVING COALESCE(SUM(b.jml_bayar) FILTER (WHERE b.status_bayar = 'diterima'), 0) < p.total_tagihan
                 ORDER BY p.id_pemesanan DESC";
-$tagihanBelumLunas = [];
+
+$semuaTagihan = [];
+$jmlPerluDitagih = 0;
+$jmlMenunggu = 0;
 foreach ($pdo->query($sqlTagihan)->fetchAll() as $t) {
     $kdCab = a_cabang_kamar($t['nomor_kamar'], $t['id_cabang'] ?? null);
     if (!a_cocok_cabang($kdCab, $cabangAktif)) {
@@ -39,59 +39,50 @@ foreach ($pdo->query($sqlTagihan)->fetchAll() as $t) {
     if ($kw !== '' && mb_strpos(mb_strtolower($t['nama_lengkap']), mb_strtolower($kw)) === false) {
         continue;
     }
+    $adaMenunggu = (int) $t['jml_menunggu'] > 0;
+    if ($adaMenunggu) {
+        $jmlMenunggu++;
+    } else {
+        $jmlPerluDitagih++;
+    }
+    if ($status === 'belum_lunas' && $adaMenunggu) {
+        continue;
+    }
+    if ($status === 'menunggu' && !$adaMenunggu) {
+        continue;
+    }
     $t['_cabang'] = $kdCab;
     $t['_no_kamar'] = a_nomor_kamar_tampil($t['nomor_kamar'], $t['id_cabang'] ?? null);
     $t['_kode'] = a_kode_booking((int) $t['id_pemesanan'], $t['kode_booking'] ?? null);
     $t['_sisa'] = max((float) $t['total_tagihan'] - (float) $t['terbayar'], 0);
-    $tagihanBelumLunas[] = $t;
+    $semuaTagihan[] = $t;
 }
 
-// 2) Riwayat transaksi pembayaran
-$sqlRiwayat = "SELECT b.*, p.id_pemesanan, p.total_tagihan, g.nama_lengkap, k.nomor_kamar, k.kelas_kamar,
-                      (SELECT COALESCE(SUM(b2.jml_bayar), 0) FROM pembayaran b2 WHERE b2.id_pemesanan = p.id_pemesanan AND b2.status_bayar = 'diterima') AS total_terbayar
-                 FROM pembayaran b
-                 JOIN pemesanan p ON p.id_pemesanan = b.id_pemesanan
-                 JOIN penghuni g ON g.id_penghuni = p.id_penghuni
-                 JOIN kamar k ON k.id_kamar = p.id_kamar
-                ORDER BY b.id_pembayaran DESC";
-$riwayat = [];
-$jmlMenunggu = 0;
-$jmlSemuaRiwayat = 0;
-foreach ($pdo->query($sqlRiwayat)->fetchAll() as $b) {
-    $kdCab = a_cabang_kamar($b['nomor_kamar'], $b['id_cabang'] ?? null);
-    if (!a_cocok_cabang($kdCab, $cabangAktif)) {
-        continue;
+// Ambil bukti bayar terbaru per id_pemesanan untuk ditampilkan pada pop-up Bukti Bayar
+$buktiPerPesanan = [];
+if (!empty($semuaTagihan)) {
+    $ids = array_map(fn($x) => (int) $x['id_pemesanan'], $semuaTagihan);
+    $inClause = implode(',', $ids);
+    foreach ($pdo->query("SELECT * FROM pembayaran WHERE id_pemesanan IN ($inClause) ORDER BY id_pembayaran DESC") as $b) {
+        $idp = (int) $b['id_pemesanan'];
+        $buktiPerPesanan[$idp][] = $b;
     }
-    if ($kw !== '' && mb_strpos(mb_strtolower($b['nama_lengkap']), mb_strtolower($kw)) === false) {
-        continue;
-    }
-    $jmlSemuaRiwayat++;
-    if ($b['status_bayar'] === 'menunggu') {
-        $jmlMenunggu++;
-    }
-    if ($status === 'menunggu' && $b['status_bayar'] !== 'menunggu') {
-        continue;
-    }
-    $b['_cabang'] = $kdCab;
-    $b['_no_kamar'] = a_nomor_kamar_tampil($b['nomor_kamar'], $b['id_cabang'] ?? null);
-    $b['_kode'] = a_kode_booking((int) $b['id_pemesanan'], $b['kode_booking'] ?? null);
-    $b['_sisa'] = max((float) $b['total_tagihan'] - (float) $b['total_terbayar'], 0);
-    $riwayat[] = $b;
 }
+$fallbackBukti = a_fallback_berkas('bukti');
 
 require_once __DIR__ . '/../../includes/header.php';
 ?>
 <div class="page-header">
     <div>
-        <h1 class="page-title">Tagihan &amp; Riwayat</h1>
-        <p class="page-subtitle">Pantau sisa tagihan sewa/DP, kirim pengingat tagih (maks. 1x sehari), dan cek riwayat pembayaran<?= $cabangAktif !== '' ? ' · ' . e(a_nama_cabang($cabangAktif)) : '' ?></p>
+        <h1 class="page-title">Tagihan</h1>
+        <p class="page-subtitle">Pantau sisa tagihan sewa/DP dan kirim pengingat tagih (maks. 1x sehari)<?= $cabangAktif !== '' ? ' · ' . e(a_nama_cabang($cabangAktif)) : '' ?></p>
     </div>
 </div>
 
 <div class="toolbar">
     <?= a_chips([
-        ''            => 'Semua (' . (count($tagihanBelumLunas) + $jmlSemuaRiwayat) . ')',
-        'belum_lunas' => 'Perlu Ditagih (' . count($tagihanBelumLunas) . ')',
+        ''            => 'Semua (' . ($jmlPerluDitagih + $jmlMenunggu) . ')',
+        'belum_lunas' => 'Perlu Ditagih (' . $jmlPerluDitagih . ')',
         'menunggu'    => 'Menunggu Verifikasi (' . $jmlMenunggu . ')',
     ], $status) ?>
 
@@ -102,7 +93,6 @@ require_once __DIR__ . '/../../includes/header.php';
     </form>
 </div>
 
-<?php if ($status === '' || $status === 'belum_lunas'): ?>
 <div class="card" style="margin-top:16px">
     <div class="card-head card-head-bar">
         <h2 class="card-title">Tagihan Aktif / Belum Lunas</h2>
@@ -120,10 +110,11 @@ require_once __DIR__ . '/../../includes/header.php';
                 </tr>
             </thead>
             <tbody>
-            <?php if (empty($tagihanBelumLunas)): ?>
+            <?php if (empty($semuaTagihan)): ?>
                 <tr class="table-empty"><td colspan="5"><?= a_ikon('circle-check') ?>Tidak ada tagihan tertunggak atau sisa pelunasan DP saat ini.</td></tr>
-            <?php else: foreach ($tagihanBelumLunas as $t):
+            <?php else: foreach ($semuaTagihan as $t):
                 $sudahDitagihServer = (!empty($t['tgl_tagih_terakhir']) && substr((string) $t['tgl_tagih_terakhir'], 0, 10) === date('Y-m-d')) ? '1' : '0';
+                $idp = (int) $t['id_pemesanan'];
             ?>
                 <tr>
                     <td class="nowrap">
@@ -146,14 +137,14 @@ require_once __DIR__ . '/../../includes/header.php';
                             <button type="button"
                                     class="btn btn-primary btn-sm btn-tagih"
                                     data-tagih-btn
-                                    data-tagih-id="pemesanan-<?= (int) $t['id_pemesanan'] ?>"
+                                    data-tagih-id="pemesanan-<?= $idp ?>"
                                     data-tagih-nama="<?= e($t['nama_lengkap']) ?>"
                                     data-tagih-nominal="<?= e(rupiah($t['_sisa'])) ?>"
                                     data-sudah-ditagih="<?= $sudahDitagihServer ?>">
                                 Tagih
                             </button>
                             <?php endif; ?>
-                            <a class="btn btn-secondary btn-sm" href="../pemesanan/detail.php?id=<?= (int) $t['id_pemesanan'] ?>">Detail</a>
+                            <button type="button" class="btn btn-secondary btn-sm" data-modal-open="modal-bukti-<?= $idp ?>">Bukti Bayar</button>
                         </div>
                     </td>
                 </tr>
@@ -162,63 +153,59 @@ require_once __DIR__ . '/../../includes/header.php';
         </table>
     </div>
 </div>
-<?php endif; ?>
 
-<?php if ($status !== 'belum_lunas'): ?>
-<div class="card" style="margin-top:16px">
-    <div class="card-head card-head-bar">
-        <h2 class="card-title">Riwayat Pembayaran Masuk</h2>
-    </div>
-    <div class="table-wrap">
-        <table class="table table-verifikasi">
-            <thead>
-                <tr>
-                    <th>Tanggal Kirim</th>
-                    <th>Penghuni &amp; Kamar</th>
-                    <th>Jenis &amp; Nominal</th>
-                    <th>Status</th>
-                    <th class="ta-right">Aksi</th>
-                </tr>
-            </thead>
-            <tbody>
-            <?php if (empty($riwayat)): ?>
-                <tr class="table-empty"><td colspan="5"><?= a_ikon('search') ?>Tidak ada riwayat pembayaran pada filter ini.</td></tr>
-            <?php else: foreach ($riwayat as $b): ?>
-                <tr>
-                    <td class="nowrap">
-                        <div><?= tgl_indo($b['tgl_bayar']) ?></div>
-                        <span class="booking-code-inline"><?= e($b['_kode']) ?></span>
-                    </td>
-                    <td class="cell-wrap">
-                        <?= a_orang($b['nama_lengkap'], 'Kamar ' . $b['_no_kamar'] . ' · ' . a_nama_cabang($b['_cabang'])) ?>
-                    </td>
-                    <td class="cell-wrap">
-                        <span class="fw-600"><?= rupiah($b['jml_bayar']) ?></span>
-                        <span class="col-sub"><?= e(JENIS_BAYAR[$b['jenis_bayar']] ?? $b['jenis_bayar']) ?> &middot; <?= $b['metode_bayar'] === 'tunai' ? 'Tunai' : 'Transfer' ?></span>
-                    </td>
-                    <td><?= a_badge($b['status_bayar'], $b['status_bayar'] === 'diterima' ? 'Terverifikasi' : null) ?></td>
-                    <td>
-                        <div class="row-actions">
-                            <?php if ($b['_sisa'] > 0 && $b['status_bayar'] !== 'menunggu'): ?>
-                            <button type="button"
-                                    class="btn btn-secondary btn-sm btn-tagih"
-                                    data-tagih-btn
-                                    data-tagih-id="pemesanan-<?= (int) $b['id_pemesanan'] ?>"
-                                    data-tagih-nama="<?= e($b['nama_lengkap']) ?>"
-                                    data-tagih-nominal="<?= e(rupiah($b['_sisa'])) ?>">
-                                Tagih Sisa
-                            </button>
-                            <?php endif; ?>
-                            <a class="btn <?= $b['status_bayar'] === 'menunggu' ? 'btn-primary' : 'btn-secondary' ?> btn-sm" href="../pemesanan/detail.php?id=<?= (int) $b['id_pemesanan'] ?>">
-                                <?= $b['status_bayar'] === 'menunggu' ? 'Verifikasi' : 'Detail' ?>
-                            </a>
-                        </div>
-                    </td>
-                </tr>
-            <?php endforeach; endif; ?>
-            </tbody>
-        </table>
+<?php foreach ($semuaTagihan as $t):
+    $idp = (int) $t['id_pemesanan'];
+    $modalId = 'modal-bukti-' . $idp;
+    $listBukti = $buktiPerPesanan[$idp] ?? [];
+    $buktiTampil = $listBukti[0] ?? null;
+    $urlBukti = $buktiTampil && !empty($buktiTampil['bukti_transfer']) ? a_url_berkas('bukti', $buktiTampil['bukti_transfer']) : null;
+?>
+<div class="modal" id="<?= e($modalId) ?>" role="dialog" aria-modal="true" aria-labelledby="judul-<?= e($modalId) ?>" hidden>
+    <div class="modal-dialog modal-detail-dialog">
+        <div class="modal-detail-head">
+            <div>
+                <h2 class="card-title" id="judul-<?= e($modalId) ?>">Bukti Pembayaran · <?= e($t['nama_lengkap']) ?></h2>
+                <p class="table-note"><?= e(a_nama_cabang($t['_cabang']) . ' · Kamar ' . $t['_no_kamar'] . ' · ' . $t['_kode']) ?></p>
+            </div>
+            <button type="button" class="icon-btn" data-modal-close aria-label="Tutup"><?= a_ikon('x') ?></button>
+        </div>
+
+        <?php if ($buktiTampil): ?>
+            <div class="detail-list">
+                <div class="detail-row"><span class="detail-label">Tanggal Unggah</span><span class="detail-value"><?= tgl_indo($buktiTampil['tgl_bayar'], true) ?></span></div>
+                <div class="detail-row"><span class="detail-label">Jenis &amp; Metode</span><span class="detail-value"><?= e(JENIS_BAYAR[$buktiTampil['jenis_bayar']] ?? $buktiTampil['jenis_bayar']) ?> (<?= $buktiTampil['metode_bayar'] === 'tunai' ? 'Tunai' : 'Transfer Bank' ?>)</span></div>
+                <div class="detail-row"><span class="detail-label">Nominal Bukti</span><span class="detail-value fw-600"><?= rupiah($buktiTampil['jml_bayar']) ?></span></div>
+                <div class="detail-row"><span class="detail-label">Sisa Tagihan</span><span class="detail-value"><?= rupiah($t['_sisa']) ?></span></div>
+                <div class="detail-row"><span class="detail-label">Status Bukti</span><span class="detail-value"><?= a_badge($buktiTampil['status_bayar']) ?></span></div>
+            </div>
+            <?php if ($urlBukti): ?>
+            <div class="doc-preview-box" style="min-height:180px">
+                <img class="doc-preview-img"
+                     src="<?= e($urlBukti) ?>"
+                     data-fallback-src="<?= e($fallbackBukti) ?>"
+                     alt="Bukti bayar <?= e($t['nama_lengkap']) ?>"
+                     data-zoom="<?= e($urlBukti) ?>"
+                     data-zoom-alt="Bukti Pembayaran · <?= e($t['nama_lengkap']) ?>">
+                <span class="table-note">Klik gambar bukti bayar untuk memperbesar</span>
+            </div>
+            <?php endif; ?>
+        <?php else: ?>
+            <div class="doc-preview-box" style="min-height:140px">
+                <div class="doc-empty-state">
+                    <?= a_ikon('credit-card') ?>
+                    <div style="margin-top:6px">Penghuni belum mengunggah bukti pembayaran untuk tagihan ini.</div>
+                </div>
+            </div>
+        <?php endif; ?>
+
+        <div class="modal-actions" style="margin-top:16px;justify-content:flex-end">
+            <?php if ((int) $t['jml_menunggu'] > 0): ?>
+                <a class="btn btn-primary btn-md" href="../pemesanan/detail.php?id=<?= $idp ?>">Verifikasi Pembayaran</a>
+            <?php endif; ?>
+            <button type="button" class="btn btn-secondary btn-md" data-modal-close>Tutup</button>
+        </div>
     </div>
 </div>
-<?php endif; ?>
+<?php endforeach; ?>
 <?php require_once __DIR__ . '/../../includes/footer.php'; ?>
