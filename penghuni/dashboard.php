@@ -25,10 +25,6 @@ $sb = $pdo->prepare("SELECT p.id_pemesanan, p.total_tagihan - COALESCE((SELECT S
 $sb->execute(['u' => $u]);
 $sisaTagihan = null;
 foreach ($sb->fetchAll() as $x) { if ($x['sisa'] > 0 && !$x['menunggu']) { $sisaTagihan = $x; break; } }
-// Perpanjangan disetujui yang akan pindah kamar?
-$pd = $pdo->prepare("SELECT k.nomor_kamar, k.kelas_kamar, p.tgl_mulai FROM pemesanan p JOIN kamar k ON k.id_kamar = p.id_kamar WHERE p.id_penghuni = :u AND p.status_pesanan = 'diterima' AND p.tgl_mulai > CURRENT_DATE AND p.id_kamar <> :k ORDER BY p.tgl_mulai LIMIT 1");
-$pd->execute(['u' => $u, 'k' => $sewa['id_kamar']]);
-$pindah = $pd->fetch();
 $sisaHari = (int) floor((strtotime($sewa['selesai']) - strtotime(date('Y-m-d'))) / 86400);
 if ($berjalan) {
     $alert = $berjalan['menunggu'] > 0
@@ -36,9 +32,7 @@ if ($berjalan) {
         : ['Pengajuan perpanjangan menunggu pembayaran. Unggah bukti sebelum ' . tgl_indo($berjalan['batas_hold'], true) . '.', 'status-perpanjangan-sewa.php?id=' . $berjalan['id_pemesanan'], 'Bayar Sekarang'];
 } elseif ($sisaTagihan) {
     $alert = ['Sisa tagihan ' . rupiah($sisaTagihan['sisa']) . ' belum dilunasi.', '../calon-penghuni/pembayaran.php?id=' . $sisaTagihan['id_pemesanan'], 'Bayar Sisa'];
-} elseif ($pindah) {
-    $alert = ['Perpanjangan disetujui: mulai ' . tgl_indo($pindah['tgl_mulai']) . ' kamu pindah ke Kamar ' . $pindah['nomor_kamar'] . ' (' . $pindah['kelas_kamar'] . ').', 'tagihan.php', 'Lihat Tagihan'];
-} elseif ($sisaHari <= 30) {
+} elseif (perpanjangan_dibuka($sewa['selesai'])) {
     $alert = ['Masa sewa berakhir ' . tgl_indo($sewa['selesai']) . ' (' . max($sisaHari, 0) . ' hari lagi). Ajukan perpanjangan agar kamarmu tetap aman.', 'perpanjangan-sewa.php', 'Perpanjang'];
 } else {
     $alert = null;

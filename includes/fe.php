@@ -309,14 +309,15 @@ function fe_kartu_kamar(array $t, bool $detail, int $cabang): string
 /** Sewa aktif penghuni yang sedang login (masa sewa gabungan termasuk perpanjangan). */
 function fe_sewa_aktif(PDO $pdo): ?array
 {
-    $s = $pdo->prepare("SELECT k.id_kamar, k.id_cabang, c.nama_cabang, c.alamat AS alamat_cabang, k.nomor_kamar, k.kelas_kamar, k.harga_sewa, k.foto_kamar, MIN(p.tgl_mulai) AS mulai, MAX(" . sql_selesai('p') . ") AS selesai,
+    $s = $pdo->prepare("SELECT k.id_kamar, k.id_cabang, c.nama_cabang, c.alamat AS alamat_cabang, k.nomor_kamar, k.kelas_kamar, k.harga_sewa, k.foto_kamar, MIN(p.tgl_mulai) AS mulai,
+                                 (SELECT MAX(" . sql_selesai('p3') . ") FROM pemesanan p3 WHERE p3.id_penghuni = :u3 AND p3.status_pesanan = 'diterima') AS selesai,
                                  (SELECT p2.harga_sewa_saat_pesan FROM pemesanan p2
                                    WHERE p2.id_penghuni = :u2 AND p2.id_kamar = k.id_kamar AND p2.status_pesanan = 'diterima'
                                    ORDER BY (p2.tgl_mulai <= CURRENT_DATE) DESC, p2.tgl_mulai DESC LIMIT 1) AS harga_kontrak
                           FROM pemesanan p JOIN kamar k ON k.id_kamar = p.id_kamar JOIN cabang c ON c.id_cabang = k.id_cabang
                          WHERE p.id_penghuni = :u AND p.status_pesanan = 'diterima' AND " . sql_selesai('p') . " >= CURRENT_DATE
                          GROUP BY k.id_kamar, k.id_cabang, c.nama_cabang, c.alamat ORDER BY MIN(p.tgl_mulai) LIMIT 1");
-    $s->execute(['u' => $_SESSION['user_id'], 'u2' => $_SESSION['user_id']]);
+    $s->execute(['u' => $_SESSION['user_id'], 'u2' => $_SESSION['user_id'], 'u3' => $_SESSION['user_id']]);
     return $s->fetch() ?: null;
 }
 

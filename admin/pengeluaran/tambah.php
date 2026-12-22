@@ -36,7 +36,7 @@ require_once __DIR__ . '/../../includes/header.php';
         </div>
         <div class="field">
             <label class="field-label" for="jml_biaya">Nominal (Rp)</label>
-            <input class="input" type="number" id="jml_biaya" name="jml_biaya" value="<?= e($old['jml_biaya'] ?? '') ?>" min="1" step="1" required>
+            <input class="input" type="text" inputmode="numeric" autocomplete="off" id="jml_biaya" name="jml_biaya" data-rupiah placeholder="contoh: 50.000" value="<?= e(nominal_input($old['jml_biaya'] ?? '')) ?>" required>
         </div>
 
         <div class="modal-actions">

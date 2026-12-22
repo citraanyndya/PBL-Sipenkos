@@ -25,6 +25,9 @@ $sql = "
         b.bukti_transfer,
         p.id_pemesanan,
         p.id_pemesanan_asal,
+        p.tgl_mulai,
+        p.durasi_bulan,
+        (p.tgl_mulai + make_interval(months => p.durasi_bulan))::date AS tgl_selesai,
         k.nomor_kamar,
         k.kelas_kamar
     FROM pembayaran b
@@ -106,7 +109,7 @@ fe_awal_penghuni($pdo, 'Riwayat Pembayaran', ['riwayat-pembayaran'], 'riwayat');
                 <tr>
                     <th>Tanggal</th>
                     <th>Kamar</th>
-                    <th>Jenis</th>
+                    <th>Jenis &amp; Masa Sewa</th>
                     <th>Jumlah</th>
                     <th>Metode</th>
                     <th>Status</th>
@@ -143,7 +146,11 @@ fe_awal_penghuni($pdo, 'Riwayat Pembayaran', ['riwayat-pembayaran'], 'riwayat');
                             <?php endif; ?>
                         </div>
                     </td>
-                    <td><?= e($jenisLabel) ?></td>
+                    <td>
+                        <?= e($jenisLabel) ?>
+                        <span class="keterangan-bayar">untuk sewa <?= (int) $r['durasi_bulan'] ?> bulan</span>
+                        <span class="keterangan-bayar"><?= e(tgl_indo($r['tgl_mulai'])) ?> &ndash; <?= e(tgl_indo($r['tgl_selesai'])) ?></span>
+                    </td>
                     <td class="jumlah-pembayaran"><?= e(rupiah($r['jml_bayar'])) ?></td>
                     <td><?= e($metodeLabel) ?></td>
                     <td>

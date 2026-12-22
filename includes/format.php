@@ -57,6 +57,17 @@ function sql_pemesanan_aktif(string $alias = 'p'): string
              OR ({$alias}.status_pesanan = 'diterima' AND " . sql_selesai($alias) . " >= CURRENT_DATE))";
 }
 
+/** Perpanjangan sewa hanya dibuka pada bulan terakhir masa sewa: tanggal selesai dikurangi 1 bulan. */
+function tgl_buka_perpanjangan($tglSelesai): string
+{
+    return (new DateTime((string) $tglSelesai))->modify('-1 month')->format('Y-m-d');
+}
+
+function perpanjangan_dibuka($tglSelesai): bool
+{
+    return date('Y-m-d') >= tgl_buka_perpanjangan($tglSelesai);
+}
+
 /** URL berkas privat (KTP, bukti transfer, foto kerusakan) lewat berkas/tampil.php. */
 function url_berkas(string $jenis, $nama): ?string
 {
