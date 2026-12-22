@@ -22,7 +22,7 @@ if ($kw !== '') {
 }
 $stmt = $pdo->prepare(
     "SELECT l.id_laporan, l.tgl_laporan, l.deskripsi_laporan, l.foto_kerusakan, l.status_laporan,
-            g.nama_lengkap, g.no_hp, k.nomor_kamar, k.kelas_kamar
+            g.nama_lengkap, g.no_hp, k.id_cabang, k.nomor_kamar, k.kelas_kamar
        FROM laporan_kerusakan l
        JOIN penghuni g ON g.id_penghuni = l.id_penghuni
        JOIN kamar k ON k.id_kamar = l.id_kamar

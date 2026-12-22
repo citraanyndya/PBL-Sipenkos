@@ -515,3 +515,47 @@ a.link {
     border-color: var(--danger-border);
     color: var(--danger);
 }
+
+/* Tabel Data Penghuni Rapi & Proporsional */
+.fw-500 {
+    font-weight: 500;
+}
+
+.table-penghuni-rapi th,
+.table-penghuni-rapi td {
+    vertical-align: middle;
+    padding: 14px 18px;
+}
+
+@media (min-width: 769px) {
+    .table-penghuni-rapi {
+        table-layout: fixed;
+    }
+    .table-penghuni-rapi .col-penghuni-nama   { width: 24%; }
+    .table-penghuni-rapi .col-penghuni-kamar  { width: 27%; }
+    .table-penghuni-rapi .col-penghuni-masa   { width: 22%; }
+    .table-penghuni-rapi .col-penghuni-status { width: 17%; }
+    .table-penghuni-rapi .col-penghuni-aksi   { width: 10%; }
+}
+
+.table-penghuni-rapi .person-name {
+    white-space: normal;
+    line-height: 1.35;
+}
+
+/* Edit Aturan Kos: Tombol Simpan & Hapus Bersebelahan */
+.rule-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.rule-form-hidden {
+    display: none;
+}
+
+/* Notifikasi: Ikon lingkaran biru di kiri paling awal sebelum kotak ikon */
+.notif-item > .notif-unread-dot {
+    margin-right: -4px;
+}

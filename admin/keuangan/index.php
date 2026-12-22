@@ -17,10 +17,10 @@ $periode = BULAN_INDO[(int) substr($bulan, 5, 2)] . ' ' . substr($bulan, 0, 4);
 
 // Ambil pembayaran diterima pada periode ini beserta kamar agar menyesuaikan cabang aktif dari Dashboard.
 $stmtBayar = $pdo->prepare(
-    "SELECT b.jml_bayar, k.id_kamar, k.nomor_kamar, k.kelas_kamar
+    "SELECT b.jml_bayar, k.id_kamar, k.id_cabang, k.nomor_kamar, k.kelas_kamar
        FROM pembayaran b JOIN pemesanan p ON p.id_pemesanan = b.id_pemesanan JOIN kamar k ON k.id_kamar = p.id_kamar
       WHERE b.status_bayar = 'diterima' AND b.tgl_verifikasi >= :awal AND b.tgl_verifikasi < :akhir
-      ORDER BY k.nomor_kamar"
+      ORDER BY k.id_cabang, k.nomor_kamar"
 );
 $stmtBayar->execute(['awal' => $awal, 'akhir' => $akhir]);
 
@@ -67,9 +67,6 @@ require_once __DIR__ . '/../../includes/header.php';
     <div>
         <h1 class="page-title">Laporan Keuangan</h1>
         <p class="page-subtitle">Ringkasan keuangan kos · <?= e($periode) ?><?= $cabangAktif !== '' ? ' · ' . e(a_nama_cabang($cabangAktif)) : '' ?></p>
-    </div>
-    <div class="page-actions">
-        <a class="btn btn-primary btn-md" href="../pengeluaran/tambah.php">+ Tambah Pengeluaran</a>
     </div>
 </div>
 <?= a_subnav([

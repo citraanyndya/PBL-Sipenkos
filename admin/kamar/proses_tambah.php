@@ -10,6 +10,14 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 csrf_verify();
 
+if (!isset($_POST['status_kamar']) || $_POST['status_kamar'] === '') {
+    $_POST['status_kamar'] = 'tersedia';
+}
+$idCabang = (int) preg_replace('/\D+/', '', (string) ($_POST['id_cabang'] ?? ''));
+if ($idCabang <= 0) {
+    $idCabang = 1;
+}
+
 [$d, $err] = validasi_kamar($_POST);
 if ($d['status_kamar'] === 'ditahan') {
     $err[] = 'Status "ditahan" hanya diatur otomatis oleh sistem saat ada reservasi.';
@@ -24,10 +32,10 @@ try {
     $foto = simpan_upload('foto_kamar', 'kamar', false);
     $pdo->beginTransaction();
     $stmt = $pdo->prepare(
-        "INSERT INTO kamar (nomor_kamar, kelas_kamar, harga_sewa, status_kamar, foto_kamar)
-         VALUES (:n, :k, :h, :s, :f) RETURNING id_kamar"
+        "INSERT INTO kamar (id_cabang, nomor_kamar, kelas_kamar, harga_sewa, status_kamar, foto_kamar)
+         VALUES (:cb, :n, :k, :h, :s, :f) RETURNING id_kamar"
     );
-    $stmt->execute(['n' => $d['nomor_kamar'], 'k' => $d['kelas_kamar'], 'h' => $d['harga_sewa'], 's' => $d['status_kamar'], 'f' => $foto]);
+    $stmt->execute(['cb' => $idCabang, 'n' => $d['nomor_kamar'], 'k' => $d['kelas_kamar'], 'h' => $d['harga_sewa'], 's' => $d['status_kamar'], 'f' => $foto]);
     $idKamar = $stmt->fetchColumn();
 
     $ins = $pdo->prepare("INSERT INTO kamar_fasilitas (id_kamar, id_fasilitas) VALUES (:k, :f)");

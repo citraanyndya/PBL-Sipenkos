@@ -37,7 +37,14 @@
         }
     });
 
-    // 2. Dialog konfirmasi form hapus & form konfirmasi
+    function kunciSubmitForm(form) {
+        form.querySelectorAll('button[type="submit"]').forEach(function (b) { b.disabled = true; });
+        if (form.id) {
+            document.querySelectorAll('button[type="submit"][form="' + form.id + '"]').forEach(function (b) { b.disabled = true; });
+        }
+    }
+
+    // 2. Dialog konfirmasi form hapus & form konfirmasi (batal tidak mengunci tombol)
     document.addEventListener('submit', function (e) {
         var form = e.target;
         if (form.dataset.dikonfirmasi === '1') { return; }
@@ -57,20 +64,22 @@
             window.App.confirm(opsi).then(function (ya) {
                 if (!ya) { return; }
                 form.dataset.dikonfirmasi = '1';
+                kunciSubmitForm(form);
                 form.submit();
             });
         } else if (window.confirm(opsi.text)) {
             form.dataset.dikonfirmasi = '1';
+            kunciSubmitForm(form);
             form.submit();
         }
     });
 
-    // Cegah klik ganda pada form server-side biasa
-    document.querySelectorAll('form:not([data-ktp-form])').forEach(function (f) {
+    // Cegah klik ganda hanya pada form server-side biasa (bukan form-konfirmasi / form-hapus)
+    document.querySelectorAll('form:not([data-ktp-form]):not(.form-konfirmasi):not(.form-hapus)').forEach(function (f) {
         f.addEventListener('submit', function (ev) {
             if (ev.defaultPrevented) { return; }
             window.setTimeout(function () {
-                f.querySelectorAll('button[type="submit"]').forEach(function (b) { b.disabled = true; });
+                kunciSubmitForm(f);
             }, 0);
         });
     });
@@ -229,4 +238,52 @@
         });
     }
     initDropdownStatusKamar();
+
+    // 6. Auto-fill Nomor Kamar, Harga Sewa & Fasilitas saat memilih Tipe Kamar di Tambah Kamar
+    function initFormTambahKamar() {
+        var form = document.querySelector('form[data-form-tambah-kamar]');
+        if (!form) { return; }
+        var rawMap = form.getAttribute('data-tipe-map');
+        if (!rawMap) { return; }
+        var petaTipe = {};
+        try {
+            petaTipe = JSON.parse(rawMap);
+        } catch (err) {
+            return;
+        }
+        var selTipe = form.querySelector('#kelas_kamar');
+        var inpNomor = form.querySelector('#nomor_kamar');
+        var inpHarga = form.querySelector('#harga_sewa');
+        var checkboxes = form.querySelectorAll('input[name="fasilitas[]"]');
+        if (!selTipe) { return; }
+
+        selTipe.addEventListener('change', function () {
+            var info = petaTipe[selTipe.value];
+            if (!info) { return; }
+            if (inpNomor && info.nomor) {
+                inpNomor.value = info.nomor;
+            }
+            if (inpHarga && info.harga) {
+                inpHarga.value = info.harga;
+            }
+            var daftarFas = Array.isArray(info.fasilitas) ? info.fasilitas.map(Number) : [];
+            checkboxes.forEach(function (cb) {
+                cb.checked = daftarFas.indexOf(Number(cb.value)) !== -1;
+            });
+        });
+    }
+    initFormTambahKamar();
+
+    // 7. Fallback gambar otomatis (patuh CSP tanpa inline onerror) bila berkas upload tidak tersedia
+    document.addEventListener('error', function (e) {
+        var img = e.target;
+        if (!img || img.tagName !== 'IMG') { return; }
+        var fb = img.getAttribute('data-fallback-src');
+        if (!fb || img.getAttribute('data-fallback-applied') === '1') { return; }
+        img.setAttribute('data-fallback-applied', '1');
+        img.src = fb;
+        if (img.hasAttribute('data-zoom')) {
+            img.setAttribute('data-zoom', fb);
+        }
+    }, true);
 })();
