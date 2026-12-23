@@ -286,6 +286,138 @@
             img.setAttribute('data-zoom', fb);
         }
     }, true);
+
+    // 8. Input Nominal Rupiah (format ribuan otomatis mis. 50.000 / 49.999 + validasi > 0)
+    function bersihkanDigitRupiah(val) {
+        var s = String(val || '').trim().replace(/^(rp|idr)\s*/i, '');
+        if (!s || s.charAt(0) === '-') { return ''; }
+        s = s.replace(/[.,]\d{1,2}$/, '');
+        return s.replace(/\D+/g, '').replace(/^0+/, '');
+    }
+
+    function formatRibuanIndo(digits) {
+        if (!digits) { return ''; }
+        return digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
+
+    function initInputRupiah() {
+        document.querySelectorAll('input[data-input-rupiah]').forEach(function (inp) {
+            var awal = bersihkanDigitRupiah(inp.value);
+            if (awal) {
+                inp.value = formatRibuanIndo(awal);
+            }
+
+            inp.addEventListener('input', function () {
+                var digits = inp.value.replace(/\D+/g, '').replace(/^0+/, '');
+                inp.value = formatRibuanIndo(digits);
+                if (!digits || Number(digits) < 1) {
+                    inp.setCustomValidity('Nominal harus lebih besar dari 0.');
+                } else {
+                    inp.setCustomValidity('');
+                }
+            });
+
+            var form = inp.form;
+            if (form) {
+                form.addEventListener('submit', function (e) {
+                    var digits = bersihkanDigitRupiah(inp.value);
+                    if (!digits || Number(digits) < 1) {
+                        inp.setCustomValidity('Nominal harus lebih besar dari 0.');
+                        inp.reportValidity();
+                        e.preventDefault();
+                        return;
+                    }
+                    inp.setCustomValidity('');
+                    inp.value = digits;
+                });
+            }
+        });
+    }
+    initInputRupiah();
+
+    // 9. Verifikasi Satu-per-Satu pada Calon Penghuni (Box Bukti Bayar & Box KTP terpisah dari tombol ACC Semua)
+    function tandaiBoxBuktiTerverifikasi(idPemesanan) {
+        var badgeSlot = document.querySelector('[data-badge-bukti-slot]');
+        if (badgeSlot) {
+            badgeSlot.innerHTML = '<span class="badge badge-success"><span class="badge-dot"></span><span class="badge-label">Terverifikasi</span></span>';
+        }
+        var aksiSlot = document.querySelector('[data-aksi-bukti-slot]');
+        if (aksiSlot) {
+            aksiSlot.innerHTML = '<div class="banner banner-success"><div class="banner-body">'
+                + '<span>Bukti pembayaran telah disetujui. Silakan verifikasi KTP pada kotak di sebelah kanan, atau klik <strong>ACC Semua</strong> di atas.</span>'
+                + '</div></div>';
+        }
+    }
+
+    function initVerifikasiSatuanCalon() {
+        var grid = document.querySelector('.verify-split-grid[data-id-pemesanan]');
+        if (!grid || grid.getAttribute('data-calon-penghuni') !== '1') { return; }
+        var idPemesanan = grid.getAttribute('data-id-pemesanan');
+        var statusKtp = grid.getAttribute('data-ktp-status') || '';
+        var mapBukti = bacaJson('verif_bukti_calon', {});
+
+        if (idPemesanan && mapBukti[idPemesanan]) {
+            if (statusKtp === 'diterima') {
+                // Kedua dokumen sudah disetujui satu per satu -> langsung selesaikan ACC reservasi
+                delete mapBukti[idPemesanan];
+                simpanJson('verif_bukti_calon', mapBukti);
+                var formAcc = document.getElementById('form-acc-semua');
+                if (formAcc) {
+                    formAcc.dataset.dikonfirmasi = '1';
+                    formAcc.submit();
+                    return;
+                }
+            } else {
+                tandaiBoxBuktiTerverifikasi(idPemesanan);
+            }
+        }
+
+        var btnBukti = grid.querySelector('[data-terima-bukti-satuan]');
+        if (btnBukti) {
+            btnBukti.addEventListener('click', function () {
+                var nama = btnBukti.getAttribute('data-nama-penghuni') || 'calon penghuni';
+                var lanjut = function (ya) {
+                    if (!ya) { return; }
+                    var terbaru = bacaJson('verif_bukti_calon', {});
+                    terbaru[idPemesanan] = true;
+                    simpanJson('verif_bukti_calon', terbaru);
+                    tandaiBoxBuktiTerverifikasi(idPemesanan);
+                    if (window.App && window.App.toast) {
+                        window.App.toast('Bukti bayar ' + nama + ' disetujui. Lanjutkan verifikasi KTP di sebelah kanan.');
+                    }
+                };
+                if (window.App && window.App.confirm) {
+                    window.App.confirm({
+                        title: 'Terima Bukti Bayar?',
+                        text: 'Setujui bukti pembayaran dari ' + nama + '? Setelah ini kamu tetap dapat memeriksa KTP di kotak sebelah kanan.',
+                        tone: 'primary',
+                        okLabel: 'Ya, Terima Bukti Bayar'
+                    }).then(lanjut);
+                } else {
+                    lanjut(window.confirm('Setujui bukti pembayaran dari ' + nama + '?'));
+                }
+            });
+        }
+
+        // Bila bukti bayar sudah disetujui lebih dulu lalu admin menekan Terima KTP, otomatis selesaikan ACC reservasi
+        var formTerimaKtp = grid.querySelector('form[data-form-terima-ktp]');
+        if (formTerimaKtp) {
+            formTerimaKtp.addEventListener('submit', function (e) {
+                var terbaru = bacaJson('verif_bukti_calon', {});
+                if (idPemesanan && terbaru[idPemesanan]) {
+                    var formAcc = document.getElementById('form-acc-semua');
+                    if (formAcc) {
+                        e.preventDefault();
+                        delete terbaru[idPemesanan];
+                        simpanJson('verif_bukti_calon', terbaru);
+                        formAcc.dataset.dikonfirmasi = '1';
+                        formAcc.submit();
+                    }
+                }
+            });
+        }
+    }
+    initVerifikasiSatuanCalon();
 })();
 
 /* Kolom nominal Rupiah: tampilkan pemisah ribuan saat mengetik (50000 -> 50.000).

@@ -15,6 +15,9 @@ if (!$data) {
 }
 $old = $_SESSION['old'] ?? [];
 unset($_SESSION['old']);
+$sumberBiaya = $old['jml_biaya'] ?? $data['jml_biaya'] ?? 0;
+$angkaBiaya = (int) round((float) $sumberBiaya);
+$nilaiBiayaTampil = $angkaBiaya > 0 ? number_format($angkaBiaya, 0, ',', '.') : '';
 require_once __DIR__ . '/../../includes/header.php';
 ?>
 <div class="page-header">
@@ -24,7 +27,7 @@ require_once __DIR__ . '/../../includes/header.php';
     </div>
 </div>
 <div class="card card-pad form-card">
-    <form method="post" action="proses_edit.php" class="form-grid">
+    <form method="post" action="proses_edit.php" class="form-grid" data-form-pengeluaran>
         <?= csrf_field() ?>
         <input type="hidden" name="id" value="<?= (int) $data['id_pengeluaran'] ?>">
         <?= a_field_cabang_terkunci(a_cabang_pengeluaran((int) $data['id_pengeluaran'], $data['id_cabang'] ?? null)) ?>
@@ -46,7 +49,11 @@ require_once __DIR__ . '/../../includes/header.php';
         </div>
         <div class="field">
             <label class="field-label" for="jml_biaya">Nominal (Rp)</label>
-            <input class="input" type="text" inputmode="numeric" autocomplete="off" id="jml_biaya" name="jml_biaya" data-rupiah placeholder="contoh: 50.000" value="<?= e(nominal_input($old['jml_biaya'] ?? $data['jml_biaya'])) ?>" required>
+            <div class="input-prefix">
+                <span>Rp</span>
+                <input class="input" type="text" inputmode="numeric" autocomplete="off" data-input-rupiah id="jml_biaya" name="jml_biaya" value="<?= e($nilaiBiayaTampil) ?>" placeholder="Contoh: 50.000" required>
+            </div>
+            <span class="field-hint">Masukkan nominal lebih dari 0 (pemisah ribuan titik otomatis, misal 50.000 atau 49.999).</span>
         </div>
 
         <div class="modal-actions">
