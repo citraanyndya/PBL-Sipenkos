@@ -25,6 +25,9 @@ $sql = "
         b.bukti_transfer,
         p.id_pemesanan,
         p.id_pemesanan_asal,
+        p.durasi_bulan,
+        p.tgl_mulai,
+        " . sql_selesai('p') . " AS tgl_selesai,
         k.nomor_kamar,
         k.kelas_kamar
     FROM pembayaran b
@@ -71,6 +74,17 @@ $labelStatus = [
     'ditolak'  => ['Ditolak',    'status-ditolak'],
 ];
 
+$fmtTglLengkap = static function (?string $tgl): string {
+    if (!$tgl) {
+        return '-';
+    }
+    $t = strtotime($tgl);
+    if ($t === false) {
+        return $tgl;
+    }
+    return (int) date('j', $t) . ' ' . (BULAN_INDO[(int) date('n', $t)] ?? date('M', $t)) . ' ' . date('Y', $t);
+};
+
 fe_awal_penghuni($pdo, 'Riwayat Pembayaran', ['riwayat-pembayaran'], 'riwayat');
 ?>
 
@@ -106,7 +120,7 @@ fe_awal_penghuni($pdo, 'Riwayat Pembayaran', ['riwayat-pembayaran'], 'riwayat');
                 <tr>
                     <th>Tanggal</th>
                     <th>Kamar</th>
-                    <th>Jenis</th>
+                    <th>Keterangan Pembayaran</th>
                     <th>Jumlah</th>
                     <th>Metode</th>
                     <th>Status</th>
@@ -143,7 +157,15 @@ fe_awal_penghuni($pdo, 'Riwayat Pembayaran', ['riwayat-pembayaran'], 'riwayat');
                             <?php endif; ?>
                         </div>
                     </td>
-                    <td><?= e($jenisLabel) ?></td>
+                    <td>
+                        <div class="ket-bayar-utama">
+                            <strong><?= e($jenisLabel) ?></strong>
+                            <span class="ket-durasi-sewa">untuk <?= (int) $r['durasi_bulan'] ?> bulan</span>
+                        </div>
+                        <span class="ket-rentang-sewa">
+                            <?= e($fmtTglLengkap($r['tgl_mulai'])) ?> &ndash; <?= e($fmtTglLengkap($r['tgl_selesai'])) ?>
+                        </span>
+                    </td>
                     <td class="jumlah-pembayaran"><?= e(rupiah($r['jml_bayar'])) ?></td>
                     <td><?= e($metodeLabel) ?></td>
                     <td>

@@ -133,7 +133,6 @@ require_once __DIR__ . '/../../includes/header.php';
         <?php endif; ?>
         <div class="modal-actions" style="margin-top:16px;justify-content:flex-end">
             <a class="btn btn-primary btn-md" href="../pemesanan/detail.php?id=<?= (int) $r['id_pemesanan'] ?>">Buka Detail Reservasi</a>
-            <button type="button" class="btn btn-secondary btn-md" data-modal-close>Tutup</button>
         </div>
     </div>
 </div>

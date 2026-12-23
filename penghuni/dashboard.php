@@ -30,6 +30,8 @@ $pd = $pdo->prepare("SELECT k.nomor_kamar, k.kelas_kamar, p.tgl_mulai FROM pemes
 $pd->execute(['u' => $u, 'k' => $sewa['id_kamar']]);
 $pindah = $pd->fetch();
 $sisaHari = (int) floor((strtotime($sewa['selesai']) - strtotime(date('Y-m-d'))) / 86400);
+$tglBukaPerpanjang = (new DateTimeImmutable($sewa['selesai']))->modify('-1 month')->format('Y-m-d');
+$sudahBulanTerakhir = date('Y-m-d') >= $tglBukaPerpanjang;
 if ($berjalan) {
     $alert = $berjalan['menunggu'] > 0
         ? ['Pembayaran untuk Kamar ' . $berjalan['nomor_kamar'] . ' sedang diverifikasi pemilik kos.', 'status-perpanjangan-sewa.php?id=' . $berjalan['id_pemesanan'], 'Lihat Status']
@@ -38,8 +40,8 @@ if ($berjalan) {
     $alert = ['Sisa tagihan ' . rupiah($sisaTagihan['sisa']) . ' belum dilunasi.', '../calon-penghuni/pembayaran.php?id=' . $sisaTagihan['id_pemesanan'], 'Bayar Sisa'];
 } elseif ($pindah) {
     $alert = ['Perpanjangan disetujui: mulai ' . tgl_indo($pindah['tgl_mulai']) . ' kamu pindah ke Kamar ' . $pindah['nomor_kamar'] . ' (' . $pindah['kelas_kamar'] . ').', 'tagihan.php', 'Lihat Tagihan'];
-} elseif ($sisaHari <= 30) {
-    $alert = ['Masa sewa berakhir ' . tgl_indo($sewa['selesai']) . ' (' . max($sisaHari, 0) . ' hari lagi). Ajukan perpanjangan agar kamarmu tetap aman.', 'perpanjangan-sewa.php', 'Perpanjang'];
+} elseif ($sudahBulanTerakhir) {
+    $alert = ['Masa sewa memasuki bulan terakhir dan berakhir ' . tgl_indo($sewa['selesai']) . ' (' . max($sisaHari, 0) . ' hari lagi). Ajukan perpanjangan agar kamarmu tetap aman.', 'perpanjangan-sewa.php', 'Perpanjang'];
 } else {
     $alert = null;
 }
@@ -56,7 +58,17 @@ fe_awal_penghuni($pdo, 'Dashboard Penghuni', ['dashboard'], 'dashboard');
   </section>
   <?php endif; ?>
   <section class="summary-grid" aria-label="Ringkasan penghuni">
-    <article class="summary-card"><p class="card-label">Masa Sewa</p><h2 id="rentalPeriod"><?= e(tgl_indo($sewa['mulai'])) ?> – <?= e(tgl_indo($sewa['selesai'])) ?></h2><a href="perpanjangan-sewa.php">Perpanjang <span>→</span></a></article>
+    <article class="summary-card">
+      <p class="card-label">Masa Sewa</p>
+      <h2 id="rentalPeriod"><?= e(tgl_indo($sewa['mulai'])) ?> – <?= e(tgl_indo($sewa['selesai'])) ?></h2>
+      <?php if ($berjalan): ?>
+        <a href="status-perpanjangan-sewa.php?id=<?= (int) $berjalan['id_pemesanan'] ?>">Lihat Status <span>→</span></a>
+      <?php elseif ($sudahBulanTerakhir): ?>
+        <a href="perpanjangan-sewa.php">Perpanjang <span>→</span></a>
+      <?php else: ?>
+        <span class="card-subnote">Perpanjangan dibuka <?= e(tgl_indo($tglBukaPerpanjang)) ?> (bulan terakhir)</span>
+      <?php endif; ?>
+    </article>
     <article class="summary-card"><p class="card-label">Laporan Kerusakan</p><h2 id="damageStatus"><?= $laporan ? e($lapLabel[$laporan['status_laporan']] ?? '-') : 'Belum ada laporan' ?></h2><a href="laporan-kerusakan.php">Lihat <span>→</span></a></article>
     <article class="summary-card"><p class="card-label">Pembayaran Terakhir</p>
       <div class="last-payment-line"><h2 id="lastPaymentMonth"><?= $bayar ? e(nama_bulan(date('Y-m', strtotime($bayar['tgl_bayar'])))) : '-' ?></h2><?php if ($bayar): $bl = $bayarLabel[$bayar['status_bayar']]; ?><span class="status-pill<?= $bl[1] ?>" id="paymentStatus"><?= e($bl[0]) ?></span><?php endif; ?></div>

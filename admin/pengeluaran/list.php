@@ -45,10 +45,13 @@ require_once __DIR__ . '/../../includes/header.php';
     'pengeluaran' => ['Kelola Pengeluaran Operasional', 'list.php' . ($bulan !== '' ? '?bulan=' . urlencode($bulan) : '')],
     'kamar'       => ['Pendapatan Kotor per Kamar', '../keuangan/index.php?tab=kamar' . ($bulan !== '' ? '&bulan=' . urlencode($bulan) : '')],
 ], 'pengeluaran') ?>
-<form method="get" action="list.php" class="search-form">
-    <div class="field"><label class="field-label" for="bulan">Filter Bulan</label><input class="input" type="month" id="bulan" name="bulan" value="<?= e($bulan) ?>"></div>
-    <button type="submit" class="btn btn-primary btn-md">Tampilkan</button>
-    <?php if ($bulan !== ''): ?><a class="btn btn-secondary btn-md" href="list.php">Reset Bulan</a><?php endif; ?>
+<form method="get" action="list.php" class="period-filter-bar">
+    <label class="period-input-wrap" for="bulan">
+        <span class="period-prefix"><?= a_ikon('calendar-check') ?><span>Filter Bulan:</span></span>
+        <input class="period-month-input" type="month" id="bulan" name="bulan" value="<?= e($bulan) ?>">
+    </label>
+    <button type="submit" class="btn btn-primary btn-period-submit">Tampilkan</button>
+    <?php if ($bulan !== ''): ?><a class="btn btn-secondary btn-period-submit" href="list.php">Reset Bulan</a><?php endif; ?>
 </form>
 <div class="card">
     <div class="table-wrap">

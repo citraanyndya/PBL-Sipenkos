@@ -74,10 +74,13 @@ require_once __DIR__ . '/../../includes/header.php';
     'pengeluaran' => ['Kelola Pengeluaran Operasional', '../pengeluaran/list.php?bulan=' . urlencode($bulan)],
     'kamar'       => ['Pendapatan Kotor per Kamar', 'index.php?tab=kamar&bulan=' . urlencode($bulan)],
 ], $tab) ?>
-<form method="get" action="index.php" class="search-form">
+<form method="get" action="index.php" class="period-filter-bar">
     <input type="hidden" name="tab" value="<?= e($tab) ?>">
-    <div class="field"><label class="field-label" for="bulan">Periode Bulan</label><input class="input" type="month" id="bulan" name="bulan" value="<?= e($bulan) ?>"></div>
-    <button type="submit" class="btn btn-primary btn-md">Tampilkan</button>
+    <label class="period-input-wrap" for="bulan">
+        <span class="period-prefix"><?= a_ikon('calendar-check') ?><span>Periode Bulan:</span></span>
+        <input class="period-month-input" type="month" id="bulan" name="bulan" value="<?= e($bulan) ?>">
+    </label>
+    <button type="submit" class="btn btn-primary btn-period-submit">Tampilkan</button>
 </form>
 
 <?php if ($tab === 'ringkasan'): ?>

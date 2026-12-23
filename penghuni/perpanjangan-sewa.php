@@ -7,6 +7,15 @@ require_once __DIR__ . '/../includes/fe.php';
 $sewa = fe_wajib_aktif($pdo);
 $berjalan = fe_pemesanan_berjalan($pdo);
 $tipe = fe_daftar_tipe($pdo, (int) $sewa['id_cabang']);
+$tglBukaPerpanjang = (new DateTimeImmutable($sewa['selesai']))->modify('-1 month')->format('Y-m-d');
+$sudahBulanTerakhir = date('Y-m-d') >= $tglBukaPerpanjang;
+$fmtTglLengkap = static function (string $tgl): string {
+    $t = strtotime($tgl);
+    if ($t === false) {
+        return $tgl;
+    }
+    return (int) date('j', $t) . ' ' . (BULAN_INDO[(int) date('n', $t)] ?? date('M', $t)) . ' ' . date('Y', $t);
+};
 fe_awal_penghuni($pdo, 'Perpanjangan Sewa', ['perpanjangan-sewa'], 'perpanjangan');
 ?>
   <div class="perpanjangan-heading"><h1>Perpanjangan Sewa</h1><p>Pilih durasi untuk memperpanjang masa sewa kamu</p></div>
@@ -14,6 +23,22 @@ fe_awal_penghuni($pdo, 'Perpanjangan Sewa', ['perpanjangan-sewa'], 'perpanjangan
     <div class="info-pengajuan info-pengajuan--menunggu_verifikasi" role="status">
       <p>Kamu masih memiliki pengajuan yang belum selesai (<?= $berjalan['menunggu'] > 0 ? 'sedang diverifikasi' : 'menunggu bukti pembayaran' ?>).</p>
       <a href="status-perpanjangan-sewa.php?id=<?= (int) $berjalan['id_pemesanan'] ?>" class="btn-outline">Lihat Status Pengajuan</a>
+    </div>
+  <?php elseif (!$sudahBulanTerakhir): ?>
+    <div class="card-box form-perpanjangan notice-bulan-terakhir" role="status">
+      <div class="info-sewa">
+        <p class="label-kecil">Informasi Kamar &amp; Sewa Saat Ini</p>
+        <h2><?= e($sewa['kelas_kamar']) ?> · No. <?= e($sewa['nomor_kamar']) ?></h2>
+        <p class="info-periode">Masa sewa aktif: <strong><?= e($fmtTglLengkap($sewa['mulai'])) ?> &ndash; <?= e($fmtTglLengkap($sewa['selesai'])) ?></strong></p>
+      </div>
+      <div class="notice-bulan-body">
+        <span class="notice-bulan-badge">Belum Memasuki Bulan Terakhir</span>
+        <h3>Perpanjangan sewa dibuka mulai <?= e($fmtTglLengkap($tglBukaPerpanjang)) ?></h3>
+        <p>Fitur pengajuan perpanjangan sewa baru dapat diakses ketika masa sewa kamu sudah memasuki bulan terakhir (1 bulan sebelum tanggal berakhir).</p>
+        <div class="notice-bulan-actions">
+          <a href="dashboard.php" class="btn-outline">Kembali ke Dashboard</a>
+        </div>
+      </div>
     </div>
   <?php else: ?>
   <form class="card-box form-perpanjangan" id="formPerpanjangan" action="../reservasi/proses_perpanjang.php" method="post" data-mulai="<?= e($sewa['selesai']) ?>">
