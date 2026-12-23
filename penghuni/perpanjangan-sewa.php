@@ -6,7 +6,6 @@ require_once __DIR__ . '/../includes/koneksi.php';
 require_once __DIR__ . '/../includes/fe.php';
 $sewa = fe_wajib_aktif($pdo);
 $berjalan = fe_pemesanan_berjalan($pdo);
-$tipe = fe_daftar_tipe($pdo, (int) $sewa['id_cabang']);
 $tglBukaPerpanjang = (new DateTimeImmutable($sewa['selesai']))->modify('-1 month')->format('Y-m-d');
 $sudahBulanTerakhir = date('Y-m-d') >= $tglBukaPerpanjang;
 $fmtTglLengkap = static function (string $tgl): string {
@@ -41,26 +40,15 @@ fe_awal_penghuni($pdo, 'Perpanjangan Sewa', ['perpanjangan-sewa'], 'perpanjangan
       </div>
     </div>
   <?php else: ?>
-  <form class="card-box form-perpanjangan" id="formPerpanjangan" action="../reservasi/proses_perpanjang.php" method="post" data-mulai="<?= e($sewa['selesai']) ?>">
+  <form class="card-box form-perpanjangan" id="formPerpanjangan" action="../reservasi/proses_perpanjang.php" method="post" data-mulai="<?= e($sewa['selesai']) ?>" data-harga="<?= (int) $sewa['harga_sewa'] ?>" data-nama="<?= e($sewa['kelas_kamar']) ?> · No. <?= e($sewa['nomor_kamar']) ?>">
     <?= csrf_field() ?>
     <div class="info-sewa">
       <p class="label-kecil">Informasi Kamar &amp; Sewa Saat Ini</p>
       <h2 id="infoKamar"><?= e($sewa['kelas_kamar']) ?> · No. <?= e($sewa['nomor_kamar']) ?></h2>
       <p class="info-periode" id="infoPeriode">Masa sewa saat ini <?= e(tgl_indo($sewa['mulai'])) ?> – <?= e(tgl_indo($sewa['selesai'])) ?></p>
     </div>
-    <fieldset class="grup-pilihan">
-      <legend>Pilih Tipe Kamar (tetap atau pindah)</legend>
-      <div class="opsi-tipe">
-        <input type="hidden" name="harga_tampil[<?= e($sewa['kelas_kamar']) ?>]" value="<?= (int) $sewa['harga_sewa'] ?>">
-        <label class="opsi-bayar aktif"><input type="radio" name="kelas" value="<?= e($sewa['kelas_kamar']) ?>" data-harga="<?= (int) $sewa['harga_sewa'] ?>" data-nama="<?= e($sewa['kelas_kamar']) ?> (kamar tetap)" checked>
-          <span><strong>Tetap di kamar saya</strong><small><?= e($sewa['kelas_kamar']) ?> · No. <?= e($sewa['nomor_kamar']) ?> — <?= e(rupiah($sewa['harga_sewa'])) ?>/bulan</small></span></label>
-        <?php foreach ($tipe as $t): if ($t['kelas_kamar'] === $sewa['kelas_kamar']) { continue; } $ada = (int) $t['sisa'] > 0; ?>
-          <input type="hidden" name="harga_tampil[<?= e($t['kelas_kamar']) ?>]" value="<?= (int) $t['harga'] ?>">
-          <label class="opsi-bayar<?= $ada ? '' : ' nonaktif' ?>"><input type="radio" name="kelas" value="<?= e($t['kelas_kamar']) ?>" data-harga="<?= (int) $t['harga'] ?>" data-nama="Pindah ke <?= e($t['kelas_kamar']) ?>"<?= $ada ? '' : ' disabled' ?>>
-            <span><strong>Pindah ke <?= e($t['kelas_kamar']) ?></strong><small><?= e(rupiah($t['harga'])) ?>/bulan · <?= $ada ? 'tersedia ' . (int) $t['sisa'] . ' kamar (kamar ditahan untukmu setelah mengajukan)' : 'penuh' ?></small></span></label>
-        <?php endforeach; ?>
-      </div>
-    </fieldset>
+    <input type="hidden" name="harga_tampil[<?= e($sewa['kelas_kamar']) ?>]" value="<?= (int) $sewa['harga_sewa'] ?>">
+    <p class="catatan">Perpanjangan berlaku untuk kamar yang sama: <?= e($sewa['kelas_kamar']) ?> · No. <?= e($sewa['nomor_kamar']) ?> (<?= e(rupiah($sewa['harga_sewa'])) ?>/bulan). Ingin pindah kamar? Selesaikan masa sewa saat ini terlebih dahulu, lalu hubungi pengelola kos untuk reservasi baru.</p>
     <fieldset class="grup-pilihan">
       <legend>Pilih Durasi Perpanjangan</legend>
       <div class="pilihan pilihan-3">

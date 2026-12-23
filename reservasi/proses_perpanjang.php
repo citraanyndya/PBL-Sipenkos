@@ -6,6 +6,7 @@ require_once __DIR__ . '/../includes/auth.php';
 wajib_role('penghuni');
 require_once __DIR__ . '/../includes/koneksi.php';
 require_once __DIR__ . '/../includes/validasi.php';
+$app = require __DIR__ . '/../includes/config.php';
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     redirect('../penghuni/perpanjangan-sewa.php');
 }
@@ -40,9 +41,9 @@ try {
     if (!perpanjangan_dibuka($sewa['tgl_selesai'])) {
         throw new Exception('Perpanjangan baru bisa diajukan mulai ' . tgl_indo(tgl_buka_perpanjangan($sewa['tgl_selesai'])) . ' (bulan terakhir masa sewa).');
     }
-    $kamar = $sewa['id_kamar'];   // selalu kamar yang sama: sudah terisi, tidak perlu hold
+    $kamar = $sewa['id_kamar'];   // selalu kamar yang sama (status kamar tetap terisi)
     $harga = $sewa['harga_sewa'];
-    $hold = null;
+    $hold = $app['hold_jam'];   // pengajuan yang tidak dibayar ikut kedaluwarsa (kamar tetap terisi)
     // Harga yang dilihat penghuni harus sama dengan harga yang dikunci sekarang.
     $kiriman = $_POST['harga_tampil'] ?? [];
     $hargaTampil = (is_array($kiriman) && isset($kiriman[$sewa['kelas_kamar']])) ? filter_var($kiriman[$sewa['kelas_kamar']], FILTER_VALIDATE_INT) : null;
