@@ -12,6 +12,7 @@
     document.getElementById("ringKamar").textContent = form.dataset.nama;
     document.getElementById("ringMasa").textContent = fmt(mulai) + " – " + fmt(akhir);
     document.getElementById("ringTotal").textContent = "Rp " + (parseInt(form.dataset.harga, 10) * n).toLocaleString("id-ID");
+    form.querySelectorAll(".opsi-bayar").forEach(function (l) { l.classList.toggle("aktif", l.querySelector("input").checked); });
   };
   form.addEventListener("change", hitung);
   hitung();

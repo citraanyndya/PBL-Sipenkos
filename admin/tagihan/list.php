@@ -134,15 +134,19 @@ require_once __DIR__ . '/../../includes/header.php';
                     <td>
                         <div class="row-actions">
                             <?php if ((int) $t['jml_menunggu'] === 0): ?>
-                            <button type="button"
-                                    class="btn btn-primary btn-sm btn-tagih"
-                                    data-tagih-btn
-                                    data-tagih-id="pemesanan-<?= $idp ?>"
-                                    data-tagih-nama="<?= e($t['nama_lengkap']) ?>"
-                                    data-tagih-nominal="<?= e(rupiah($t['_sisa'])) ?>"
-                                    data-sudah-ditagih="<?= $sudahDitagihServer ?>">
-                                Tagih
-                            </button>
+                            <form method="post" action="proses_tagih.php" data-backend-tagih="1">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="id" value="<?= $idp ?>">
+                                <button type="button"
+                                        class="btn btn-primary btn-sm btn-tagih"
+                                        data-tagih-btn
+                                        data-tagih-id="pemesanan-<?= $idp ?>"
+                                        data-tagih-nama="<?= e($t['nama_lengkap']) ?>"
+                                        data-tagih-nominal="<?= e(rupiah($t['_sisa'])) ?>"
+                                        data-sudah-ditagih="<?= $sudahDitagihServer ?>">
+                                    Tagih
+                                </button>
+                            </form>
                             <?php endif; ?>
                             <button type="button" class="btn btn-secondary btn-sm" data-modal-open="modal-bukti-<?= $idp ?>">Bukti Bayar</button>
                         </div>

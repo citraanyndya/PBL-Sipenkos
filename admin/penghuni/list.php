@@ -17,7 +17,8 @@ $stmt = $pdo->query(
             SELECT p.id_pemesanan, p.kode_booking, k.id_cabang, k.nomor_kamar, k.kelas_kamar,
                    (SELECT MIN(q.tgl_mulai) FROM pemesanan q
                      WHERE q.id_penghuni = p.id_penghuni AND q.id_kamar = p.id_kamar
-                       AND q.status_pesanan = 'diterima' AND " . sql_selesai('q') . " >= CURRENT_DATE) AS tgl_mulai,
+                       AND q.status_pesanan = 'diterima'
+                       AND " . sql_selesai('q') . " >= CURRENT_DATE) AS tgl_mulai,
                    " . sql_selesai('p') . " AS tgl_selesai
               FROM pemesanan p JOIN kamar k ON k.id_kamar = p.id_kamar
              WHERE p.id_penghuni = g.id_penghuni AND p.status_pesanan = 'diterima' AND " . sql_selesai('p') . " >= CURRENT_DATE

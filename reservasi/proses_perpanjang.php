@@ -1,7 +1,5 @@
 <?php
-// Perpanjangan sewa: hanya untuk kamar yang SAMA dan hanya pada bulan terakhir masa sewa.
-// Pindah kamar bukan bagian dari perpanjangan (bisa bentrok dengan calon penghuni lain): penghuni
-// menyelesaikan masa sewa lebih dulu, lalu reservasi ulang. Penghuni tidak mengisi ulang data diri/KTP.
+// Perpanjangan hanya untuk kamar yang sedang ditempati; pembayaran harus dikirim dalam batas hold.
 require_once __DIR__ . '/../includes/auth.php';
 wajib_role('penghuni');
 require_once __DIR__ . '/../includes/koneksi.php';
@@ -38,12 +36,13 @@ try {
         throw new Exception('Tidak ada masa sewa aktif yang dapat diperpanjang.');
     }
 
-    if (!perpanjangan_dibuka($sewa['tgl_selesai'])) {
-        throw new Exception('Perpanjangan baru bisa diajukan mulai ' . tgl_indo(tgl_buka_perpanjangan($sewa['tgl_selesai'])) . ' (bulan terakhir masa sewa).');
+    $bukaMulai = (new DateTimeImmutable($sewa['tgl_selesai']))->modify('-1 month')->format('Y-m-d');
+    if (date('Y-m-d') < $bukaMulai) {
+        throw new Exception('Perpanjangan baru bisa diajukan pada bulan terakhir masa sewa.');
     }
-    $kamar = $sewa['id_kamar'];   // selalu kamar yang sama (status kamar tetap terisi)
+    $kamar = $sewa['id_kamar'];
     $harga = $sewa['harga_sewa'];
-    $hold = $app['hold_jam'];   // pengajuan yang tidak dibayar ikut kedaluwarsa (kamar tetap terisi)
+    $hold = $app['hold_jam'];
     // Harga yang dilihat penghuni harus sama dengan harga yang dikunci sekarang.
     $kiriman = $_POST['harga_tampil'] ?? [];
     $hargaTampil = (is_array($kiriman) && isset($kiriman[$sewa['kelas_kamar']])) ? filter_var($kiriman[$sewa['kelas_kamar']], FILTER_VALIDATE_INT) : null;
@@ -59,7 +58,7 @@ try {
     ]);
     $id = $ins->fetchColumn();
     $pdo->commit();
-    set_flash('sukses', 'Pengajuan perpanjangan dikirim. Silakan lakukan pembayaran.');
+    set_flash('sukses', 'Pengajuan perpanjangan dikirim. Silakan lakukan pembayaran sebelum batas waktu.');
     redirect('../penghuni/status-perpanjangan-sewa.php?id=' . $id);
 } catch (Exception $e) {
     if ($pdo->inTransaction()) {

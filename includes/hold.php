@@ -7,6 +7,18 @@
 // (Jika bukti sedang menunggu pemilik, hold dipertahankan sampai pemilik memutuskan.)
 function lepas_hold_kedaluwarsa(PDO $pdo)
 {
+    require_once __DIR__ . '/format.php';
+    // Perpanjangan lama dibuat tanpa batas hold. Beri tenggat satu kali dari waktu
+    // pengajuan agar data lama juga mengikuti aturan pembayaran 24 jam.
+    $app = require __DIR__ . '/config.php';
+    $pdo->prepare(
+        "UPDATE pemesanan
+            SET batas_hold = tgl_pemesanan + (CAST(:jam AS INT) * INTERVAL '1 hour')
+          WHERE status_pesanan = 'menunggu_verifikasi'
+            AND id_pemesanan_asal IS NOT NULL
+            AND batas_hold IS NULL"
+    )->execute(['jam' => (int) $app['hold_jam']]);
+
     $pdo->exec(
         "WITH habis AS (
              UPDATE pemesanan p SET status_pesanan = 'kedaluwarsa'

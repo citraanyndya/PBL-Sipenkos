@@ -6,6 +6,7 @@ require_once __DIR__ . '/../includes/koneksi.php';
 require_once __DIR__ . '/../includes/fe.php';
 $sewa = fe_wajib_aktif($pdo);
 $berjalan = fe_pemesanan_berjalan($pdo);
+$tipe = fe_daftar_tipe($pdo, (int) $sewa['id_cabang']);
 $tglBukaPerpanjang = (new DateTimeImmutable($sewa['selesai']))->modify('-1 month')->format('Y-m-d');
 $sudahBulanTerakhir = date('Y-m-d') >= $tglBukaPerpanjang;
 $fmtTglLengkap = static function (string $tgl): string {
@@ -40,15 +41,15 @@ fe_awal_penghuni($pdo, 'Perpanjangan Sewa', ['perpanjangan-sewa'], 'perpanjangan
       </div>
     </div>
   <?php else: ?>
-  <form class="card-box form-perpanjangan" id="formPerpanjangan" action="../reservasi/proses_perpanjang.php" method="post" data-mulai="<?= e($sewa['selesai']) ?>" data-harga="<?= (int) $sewa['harga_sewa'] ?>" data-nama="<?= e($sewa['kelas_kamar']) ?> · No. <?= e($sewa['nomor_kamar']) ?>">
+  <form class="card-box form-perpanjangan" id="formPerpanjangan" action="../reservasi/proses_perpanjang.php" method="post" data-mulai="<?= e($sewa['selesai']) ?>" data-harga="<?= (int) $sewa['harga_sewa'] ?>" data-nama="<?= e($sewa['kelas_kamar']) ?> (kamar tetap)">
     <?= csrf_field() ?>
     <div class="info-sewa">
       <p class="label-kecil">Informasi Kamar &amp; Sewa Saat Ini</p>
       <h2 id="infoKamar"><?= e($sewa['kelas_kamar']) ?> · No. <?= e($sewa['nomor_kamar']) ?></h2>
       <p class="info-periode" id="infoPeriode">Masa sewa saat ini <?= e(tgl_indo($sewa['mulai'])) ?> – <?= e(tgl_indo($sewa['selesai'])) ?></p>
     </div>
-    <input type="hidden" name="harga_tampil[<?= e($sewa['kelas_kamar']) ?>]" value="<?= (int) $sewa['harga_sewa'] ?>">
-    <p class="catatan">Perpanjangan berlaku untuk kamar yang sama: <?= e($sewa['kelas_kamar']) ?> · No. <?= e($sewa['nomor_kamar']) ?> (<?= e(rupiah($sewa['harga_sewa'])) ?>/bulan). Ingin pindah kamar? Selesaikan masa sewa saat ini terlebih dahulu, lalu hubungi pengelola kos untuk reservasi baru.</p>
+    <input type="hidden" name="harga_tampil[<?= e($sewa['kelas_kamar']) ?>]"
+           value="<?= (int) $sewa['harga_sewa'] ?>">
     <fieldset class="grup-pilihan">
       <legend>Pilih Durasi Perpanjangan</legend>
       <div class="pilihan pilihan-3">

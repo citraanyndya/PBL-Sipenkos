@@ -98,7 +98,8 @@
         document.querySelectorAll('[data-tagih-btn]').forEach(function (btn) {
             var id = btn.getAttribute('data-tagih-id');
             var sudahServer = btn.getAttribute('data-sudah-ditagih') === '1';
-            if (sudahServer || (id && logTagih[id] === hariIni)) {
+            var punyaBackend = !!btn.closest('form[data-backend-tagih="1"]');
+            if (sudahServer || (!punyaBackend && id && logTagih[id] === hariIni)) {
                 kunciTombolTagih(btn);
             }
         });
@@ -120,6 +121,11 @@
         var pesan = 'Kirim notifikasi pengingat tagihan' + (sisa ? ' sebesar ' + sisa : '') + ' ke ' + nama + '? Tombol Tagih hanya bisa ditekan 1 kali sehari agar tidak memicu spam.';
         var eksekusi = function (ya) {
             if (!ya) { return; }
+            var formTagih = btn.closest('form[data-backend-tagih="1"]');
+            if (formTagih) {
+                formTagih.submit();
+                return;
+            }
             if (id) {
                 var terbaru = bacaJson('tagih_harian', {});
                 terbaru[id] = hariIni;
@@ -129,9 +135,6 @@
             if (window.App && window.App.toast) {
                 window.App.toast('Notifikasi tagihan dikirim ke ' + nama + '. Tombol dikunci hingga besok.');
             }
-            // Jika nanti backend menambahkan form POST penagihan, otomatis submit formnya:
-            var formTagih = btn.closest('form[data-backend-tagih="1"]');
-            if (formTagih) { formTagih.submit(); }
         };
         if (window.App && window.App.confirm) {
             window.App.confirm({ title: 'Kirim Pengingat Tagihan?', text: pesan, tone: 'primary', okLabel: 'Kirim Tagihan' }).then(eksekusi);
@@ -334,90 +337,6 @@
         });
     }
     initInputRupiah();
-
-    // 9. Verifikasi Satu-per-Satu pada Calon Penghuni (Box Bukti Bayar & Box KTP terpisah dari tombol ACC Semua)
-    function tandaiBoxBuktiTerverifikasi(idPemesanan) {
-        var badgeSlot = document.querySelector('[data-badge-bukti-slot]');
-        if (badgeSlot) {
-            badgeSlot.innerHTML = '<span class="badge badge-success"><span class="badge-dot"></span><span class="badge-label">Terverifikasi</span></span>';
-        }
-        var aksiSlot = document.querySelector('[data-aksi-bukti-slot]');
-        if (aksiSlot) {
-            aksiSlot.innerHTML = '<div class="banner banner-success"><div class="banner-body">'
-                + '<span>Bukti pembayaran telah disetujui. Silakan verifikasi KTP pada kotak di sebelah kanan, atau klik <strong>ACC Semua</strong> di atas.</span>'
-                + '</div></div>';
-        }
-    }
-
-    function initVerifikasiSatuanCalon() {
-        var grid = document.querySelector('.verify-split-grid[data-id-pemesanan]');
-        if (!grid || grid.getAttribute('data-calon-penghuni') !== '1') { return; }
-        var idPemesanan = grid.getAttribute('data-id-pemesanan');
-        var statusKtp = grid.getAttribute('data-ktp-status') || '';
-        var mapBukti = bacaJson('verif_bukti_calon', {});
-
-        if (idPemesanan && mapBukti[idPemesanan]) {
-            if (statusKtp === 'diterima') {
-                // Kedua dokumen sudah disetujui satu per satu -> langsung selesaikan ACC reservasi
-                delete mapBukti[idPemesanan];
-                simpanJson('verif_bukti_calon', mapBukti);
-                var formAcc = document.getElementById('form-acc-semua');
-                if (formAcc) {
-                    formAcc.dataset.dikonfirmasi = '1';
-                    formAcc.submit();
-                    return;
-                }
-            } else {
-                tandaiBoxBuktiTerverifikasi(idPemesanan);
-            }
-        }
-
-        var btnBukti = grid.querySelector('[data-terima-bukti-satuan]');
-        if (btnBukti) {
-            btnBukti.addEventListener('click', function () {
-                var nama = btnBukti.getAttribute('data-nama-penghuni') || 'calon penghuni';
-                var lanjut = function (ya) {
-                    if (!ya) { return; }
-                    var terbaru = bacaJson('verif_bukti_calon', {});
-                    terbaru[idPemesanan] = true;
-                    simpanJson('verif_bukti_calon', terbaru);
-                    tandaiBoxBuktiTerverifikasi(idPemesanan);
-                    if (window.App && window.App.toast) {
-                        window.App.toast('Bukti bayar ' + nama + ' disetujui. Lanjutkan verifikasi KTP di sebelah kanan.');
-                    }
-                };
-                if (window.App && window.App.confirm) {
-                    window.App.confirm({
-                        title: 'Terima Bukti Bayar?',
-                        text: 'Setujui bukti pembayaran dari ' + nama + '? Setelah ini kamu tetap dapat memeriksa KTP di kotak sebelah kanan.',
-                        tone: 'primary',
-                        okLabel: 'Ya, Terima Bukti Bayar'
-                    }).then(lanjut);
-                } else {
-                    lanjut(window.confirm('Setujui bukti pembayaran dari ' + nama + '?'));
-                }
-            });
-        }
-
-        // Bila bukti bayar sudah disetujui lebih dulu lalu admin menekan Terima KTP, otomatis selesaikan ACC reservasi
-        var formTerimaKtp = grid.querySelector('form[data-form-terima-ktp]');
-        if (formTerimaKtp) {
-            formTerimaKtp.addEventListener('submit', function (e) {
-                var terbaru = bacaJson('verif_bukti_calon', {});
-                if (idPemesanan && terbaru[idPemesanan]) {
-                    var formAcc = document.getElementById('form-acc-semua');
-                    if (formAcc) {
-                        e.preventDefault();
-                        delete terbaru[idPemesanan];
-                        simpanJson('verif_bukti_calon', terbaru);
-                        formAcc.dataset.dikonfirmasi = '1';
-                        formAcc.submit();
-                    }
-                }
-            });
-        }
-    }
-    initVerifikasiSatuanCalon();
 })();
 
 /* Kolom nominal Rupiah: tampilkan pemisah ribuan saat mengetik (50000 -> 50.000).
