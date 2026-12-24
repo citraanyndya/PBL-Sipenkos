@@ -217,6 +217,7 @@ require_once __DIR__ . '/../../includes/header.php';
                 <form method="post" action="proses_terima.php" class="form-konfirmasi" data-judul-konfirmasi="Terima Bukti Pembayaran?" data-konfirmasi="Terima bukti pembayaran dari <?= e($p['nama_lengkap']) ?>?" data-ok="Ya, Terima">
                     <?= csrf_field() ?>
                     <input type="hidden" name="id" value="<?= $id ?>">
+                    <input type="hidden" name="id_pembayaran" value="<?= (int) $menunggu[0]['id_pembayaran'] ?>">
                     <button type="submit" class="btn btn-primary btn-md btn-block">Terima Bukti Bayar<?= $menunggu[0]['jenis_bayar'] === 'dp' ? ' (DP)' : '' ?></button>
                 </form>
                 <form method="post" action="../tagihan/proses_tolak.php" class="form-grid" style="margin-top:12px">

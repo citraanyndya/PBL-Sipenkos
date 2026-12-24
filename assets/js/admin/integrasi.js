@@ -98,7 +98,8 @@
         document.querySelectorAll('[data-tagih-btn]').forEach(function (btn) {
             var id = btn.getAttribute('data-tagih-id');
             var sudahServer = btn.getAttribute('data-sudah-ditagih') === '1';
-            if (sudahServer || (id && logTagih[id] === hariIni)) {
+            var punyaBackend = !!btn.closest('form[data-backend-tagih="1"]');
+            if (sudahServer || (!punyaBackend && id && logTagih[id] === hariIni)) {
                 kunciTombolTagih(btn);
             }
         });
@@ -120,6 +121,11 @@
         var pesan = 'Kirim notifikasi pengingat tagihan' + (sisa ? ' sebesar ' + sisa : '') + ' ke ' + nama + '? Tombol Tagih hanya bisa ditekan 1 kali sehari agar tidak memicu spam.';
         var eksekusi = function (ya) {
             if (!ya) { return; }
+            var formTagih = btn.closest('form[data-backend-tagih="1"]');
+            if (formTagih) {
+                formTagih.submit();
+                return;
+            }
             if (id) {
                 var terbaru = bacaJson('tagih_harian', {});
                 terbaru[id] = hariIni;
@@ -129,9 +135,6 @@
             if (window.App && window.App.toast) {
                 window.App.toast('Notifikasi tagihan dikirim ke ' + nama + '. Tombol dikunci hingga besok.');
             }
-            // Jika nanti backend menambahkan form POST penagihan, otomatis submit formnya:
-            var formTagih = btn.closest('form[data-backend-tagih="1"]');
-            if (formTagih) { formTagih.submit(); }
         };
         if (window.App && window.App.confirm) {
             window.App.confirm({ title: 'Kirim Pengingat Tagihan?', text: pesan, tone: 'primary', okLabel: 'Kirim Tagihan' }).then(eksekusi);

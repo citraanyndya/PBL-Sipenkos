@@ -54,6 +54,9 @@ if ($p['id_pemesanan_asal']) {
         <div class="panel-pemisah"><dt>Total Tagihan</dt><dd><?= e(rupiah($p['total_tagihan'])) ?></dd></div>
         <div class="baris-rapat"><dt>Sudah terverifikasi</dt><dd><?= e(rupiah($terbayar)) ?></dd></div>
         <div class="baris-rapat"><dt>Sisa Tagihan</dt><dd><?= e(rupiah(max($p['total_tagihan'] - $terbayar, 0))) ?></dd></div>
+        <?php if ($stt === 'menunggu_verifikasi' && $bisaUnggah): ?>
+        <div class="baris-rapat"><dt>Batas unggah bukti</dt><dd><?= !empty($p['batas_hold']) ? e(tgl_indo($p['batas_hold'], true)) : 'Tidak tersedia' ?></dd></div>
+        <?php endif; ?>
       </dl>
       <?php if ($bisaUnggah): ?>
       <div class="aksi-detail"><?php fe_form_bayar($p, (float) $terbayar, 'perpanjangan', $app); ?></div>
