@@ -14,7 +14,20 @@ try {
     $adm = (int) $_SESSION['user_id'];
     $idBayar = (int) ($_POST['id_pembayaran'] ?? 0);
     if ($idBayar > 0) {
-        pembayaran_terima_susulan($pdo, $idBayar, $adm);
+        $cekBayar = $pdo->prepare(
+            'SELECT p.status_pesanan
+               FROM pembayaran b JOIN pemesanan p ON p.id_pemesanan = b.id_pemesanan
+              WHERE b.id_pembayaran = :bayar AND p.id_pemesanan = :pesanan'
+        );
+        $cekBayar->execute(['bayar' => $idBayar, 'pesanan' => $id]);
+        $statusPesanan = $cekBayar->fetchColumn();
+        if ($statusPesanan === 'diterima') {
+            pembayaran_terima_susulan($pdo, $idBayar, $adm);
+        } elseif ($statusPesanan === 'menunggu_verifikasi') {
+            pemesanan_terima($pdo, $id, $adm);
+        } else {
+            throw new Exception('Pembayaran tidak ditemukan atau status pemesanan sudah berubah.');
+        }
     } else {
         pemesanan_terima($pdo, $id, $adm);
     }
