@@ -13,7 +13,9 @@ $st = $pdo->prepare("SELECT p.id_pemesanan, p.tgl_mulai, p.total_tagihan,
     WHERE p.id_penghuni = :u AND p.status_pesanan IN ('diterima', 'menunggu_verifikasi')
     GROUP BY p.id_pemesanan ORDER BY p.tgl_mulai DESC");
 $st->execute(['u' => (int) $_SESSION['user_id']]);
-$tagihan = $st->fetchAll();
+$tagihan = array_values(array_filter($st->fetchAll(), static function (array $t): bool {
+    return (float) $t['terbayar'] < (float) $t['total_tagihan'];
+}));
 fe_awal_penghuni($pdo, 'Tagihan', ['tagihan'], 'tagihan');
 ?>
 <div class="tagihan-heading">
@@ -34,19 +36,26 @@ fe_awal_penghuni($pdo, 'Tagihan', ['tagihan'], 'tagihan');
             </tr>
         </thead>
         <tbody id="tagihanList">
+            <?php if (!$tagihan): ?>
+            <tr>
+                <td colspan="6" class="tagihan-kosong">Belum ada tagihan. Tagihan yang sudah lunas bisa dilihat di Riwayat Pembayaran.</td>
+            </tr>
+            <?php endif; ?>
             <?php foreach ($tagihan as $t):
                 $sisa = max($t['total_tagihan'] - $t['terbayar'], 0);
-                $status = $sisa <= 0 ? 'Lunas' : ($t['menunggu'] > 0 ? 'Menunggu verifikasi' : 'Belum lunas');
+                $status = 'Belum lunas';
             ?>
             <tr>
                 <td><?= e(tgl_indo($t['tgl_mulai'])) ?> – <?= e(tgl_indo($t['tgl_selesai'])) ?></td>
                 <td><?= e(rupiah($t['total_tagihan'])) ?></td>
                 <td><?= e(rupiah($t['terbayar'])) ?></td>
                 <td><?= e(rupiah($sisa)) ?></td>
-                <td><?= e($status) ?></td>
-                <td><?php if ($status === 'Belum lunas'): ?>
-                    <a href="../calon-penghuni/pembayaran.php?id=<?= (int) $t['id_pemesanan'] ?>">Bayar</a>
-                <?php else: ?>-<?php endif; ?></td>
+                <td><span class="status-tagihan status-belum"><?= e($status) ?></span></td>
+                <td><?php if ($t['menunggu'] > 0): ?>
+                    <span class="aksi-menunggu">Bukti sedang diverifikasi</span>
+                <?php else: ?>
+                    <a class="btn-bayar" href="../calon-penghuni/pembayaran.php?id=<?= (int) $t['id_pemesanan'] ?>">Bayar</a>
+                <?php endif; ?></td>
             </tr>
             <?php endforeach; ?>
         </tbody>
