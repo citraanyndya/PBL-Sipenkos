@@ -31,6 +31,8 @@ elseif ($stt === 'kedaluwarsa') { $b = ['ditolak', 'Kedaluwarsa', 'Pengajuan ked
 elseif ($menunggu) { $b = ['menunggu', 'Menunggu Verifikasi', 'Bukti pembayaran sedang diperiksa pemilik kos.']; }
 elseif ($akhir) { $b = ['ditolak', 'Bukti Ditolak', 'Bukti terakhir ditolak: ' . ($akhir['alasan_penolakan'] ?: 'tidak dapat diverifikasi') . '. Unggah ulang bukti transfer.']; }
 else { $b = ['menunggu', 'Menunggu Pembayaran', 'Unggah bukti transfer agar pengajuan dapat diverifikasi pemilik kos.']; }
+$terbayar = array_sum(array_map(fn($x) => $x['status_bayar'] === 'diterima' ? $x['jml_bayar'] : 0, $bayar));
+$sisa = max($p['total_tagihan'] - $terbayar, 0);
 $bisaUnggah = !$menunggu && (($stt === 'menunggu_verifikasi') || ($stt === 'diterima' && $sisa > 0));
 $pindahKamar = false;
 if ($p['id_pemesanan_asal']) {
@@ -39,8 +41,6 @@ if ($p['id_pemesanan_asal']) {
     $asal = $as->fetch();
     $pindahKamar = $asal && $asal['nomor_kamar'] !== $p['nomor_kamar'] ? $asal : false;
 }
-$terbayar = array_sum(array_map(fn($x) => $x['status_bayar'] === 'diterima' ? $x['jml_bayar'] : 0, $bayar));
-$sisa = max($p['total_tagihan'] - $terbayar, 0);
 ?>
   <div class="status-banner status-banner--<?= $b[0] ?>" role="status"><span class="status-pill"><?= e($b[1]) ?></span><p><?= e($b[2]) ?></p></div>
   <div class="status-grid">

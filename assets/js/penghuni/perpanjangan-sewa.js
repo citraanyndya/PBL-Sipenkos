@@ -8,11 +8,10 @@
   var fmt = function (d) { return ("0" + d.getDate()).slice(-2) + " " + bulan[d.getMonth()] + " " + d.getFullYear(); };
   var hitung = function () {
     var n = parseInt(form.querySelector("input[name=durasi_bulan]:checked").value, 10);
-    var tipe = form.querySelector("input[name=kelas]:checked");
     var akhir = new Date(mulai.getFullYear(), mulai.getMonth() + n, mulai.getDate());
-    document.getElementById("ringKamar").textContent = tipe.dataset.nama;
+    document.getElementById("ringKamar").textContent = form.dataset.nama;
     document.getElementById("ringMasa").textContent = fmt(mulai) + " – " + fmt(akhir);
-    document.getElementById("ringTotal").textContent = "Rp " + (parseInt(tipe.dataset.harga, 10) * n).toLocaleString("id-ID");
+    document.getElementById("ringTotal").textContent = "Rp " + (parseInt(form.dataset.harga, 10) * n).toLocaleString("id-ID");
     form.querySelectorAll(".opsi-bayar").forEach(function (l) { l.classList.toggle("aktif", l.querySelector("input").checked); });
   };
   form.addEventListener("change", hitung);

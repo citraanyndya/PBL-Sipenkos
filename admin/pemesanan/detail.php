@@ -238,12 +238,10 @@ require_once __DIR__ . '/../../includes/header.php';
                     <button type="submit" class="btn btn-primary btn-md btn-block">Terima Bukti Bayar<?= $menunggu[0]['jenis_bayar'] === 'dp' ? ' (DP)' : '' ?></button>
                 </form>
                 <?php else: ?>
-                <button type="button"
-                        class="btn btn-primary btn-md btn-block"
-                        data-terima-bukti-satuan="<?= $id ?>"
-                        data-nama-penghuni="<?= e($p['nama_lengkap']) ?>">
-                    Terima Bukti Bayar<?= $menunggu[0]['jenis_bayar'] === 'dp' ? ' (DP)' : '' ?>
-                </button>
+                <div class="banner banner-info">
+                    <div class="banner-body"><?= a_ikon('info') ?>
+                        <span>Verifikasi KTP dulu di kotak sebelah kanan, atau klik ACC Semua di atas.</span></div>
+                </div>
                 <?php endif; ?>
                 <form method="post" action="../tagihan/proses_tolak.php" class="form-grid" style="margin-top:12px">
                     <?= csrf_field() ?>

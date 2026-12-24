@@ -41,26 +41,15 @@ fe_awal_penghuni($pdo, 'Perpanjangan Sewa', ['perpanjangan-sewa'], 'perpanjangan
       </div>
     </div>
   <?php else: ?>
-  <form class="card-box form-perpanjangan" id="formPerpanjangan" action="../reservasi/proses_perpanjang.php" method="post" data-mulai="<?= e($sewa['selesai']) ?>">
+  <form class="card-box form-perpanjangan" id="formPerpanjangan" action="../reservasi/proses_perpanjang.php" method="post" data-mulai="<?= e($sewa['selesai']) ?>" data-harga="<?= (int) $sewa['harga_sewa'] ?>" data-nama="<?= e($sewa['kelas_kamar']) ?> (kamar tetap)">
     <?= csrf_field() ?>
     <div class="info-sewa">
       <p class="label-kecil">Informasi Kamar &amp; Sewa Saat Ini</p>
       <h2 id="infoKamar"><?= e($sewa['kelas_kamar']) ?> · No. <?= e($sewa['nomor_kamar']) ?></h2>
       <p class="info-periode" id="infoPeriode">Masa sewa saat ini <?= e(tgl_indo($sewa['mulai'])) ?> – <?= e(tgl_indo($sewa['selesai'])) ?></p>
     </div>
-    <fieldset class="grup-pilihan">
-      <legend>Pilih Tipe Kamar (tetap atau pindah)</legend>
-      <div class="opsi-tipe">
-        <input type="hidden" name="harga_tampil[<?= e($sewa['kelas_kamar']) ?>]" value="<?= (int) $sewa['harga_sewa'] ?>">
-        <label class="opsi-bayar aktif"><input type="radio" name="kelas" value="<?= e($sewa['kelas_kamar']) ?>" data-harga="<?= (int) $sewa['harga_sewa'] ?>" data-nama="<?= e($sewa['kelas_kamar']) ?> (kamar tetap)" checked>
-          <span><strong>Tetap di kamar saya</strong><small><?= e($sewa['kelas_kamar']) ?> · No. <?= e($sewa['nomor_kamar']) ?> — <?= e(rupiah($sewa['harga_sewa'])) ?>/bulan</small></span></label>
-        <?php foreach ($tipe as $t): if ($t['kelas_kamar'] === $sewa['kelas_kamar']) { continue; } $ada = (int) $t['sisa'] > 0; ?>
-          <input type="hidden" name="harga_tampil[<?= e($t['kelas_kamar']) ?>]" value="<?= (int) $t['harga'] ?>">
-          <label class="opsi-bayar<?= $ada ? '' : ' nonaktif' ?>"><input type="radio" name="kelas" value="<?= e($t['kelas_kamar']) ?>" data-harga="<?= (int) $t['harga'] ?>" data-nama="Pindah ke <?= e($t['kelas_kamar']) ?>"<?= $ada ? '' : ' disabled' ?>>
-            <span><strong>Pindah ke <?= e($t['kelas_kamar']) ?></strong><small><?= e(rupiah($t['harga'])) ?>/bulan · <?= $ada ? 'tersedia ' . (int) $t['sisa'] . ' kamar (kamar ditahan untukmu setelah mengajukan)' : 'penuh' ?></small></span></label>
-        <?php endforeach; ?>
-      </div>
-    </fieldset>
+    <input type="hidden" name="harga_tampil[<?= e($sewa['kelas_kamar']) ?>]"
+           value="<?= (int) $sewa['harga_sewa'] ?>">
     <fieldset class="grup-pilihan">
       <legend>Pilih Durasi Perpanjangan</legend>
       <div class="pilihan pilihan-3">
