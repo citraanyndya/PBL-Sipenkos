@@ -338,3 +338,15 @@
     }
     initInputRupiah();
 })();
+
+/* Kolom nominal Rupiah: tampilkan pemisah ribuan saat mengetik (50000 -> 50.000).
+   Server tetap memvalidasi ulang lewat input_rupiah(), jadi 50000 / 50.000 / 50,000 sama-sama diterima. */
+(function () {
+    'use strict';
+    document.querySelectorAll('input[data-rupiah]').forEach(function (el) {
+        el.addEventListener('input', function () {
+            var digit = el.value.replace(/\D/g, '').slice(0, 12);
+            el.value = digit ? digit.replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '';
+        });
+    });
+})();

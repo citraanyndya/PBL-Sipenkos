@@ -153,13 +153,16 @@ function validasi_pengeluaran(array $in): array
         'tgl_pengeluaran'       => input_str($in, 'tgl_pengeluaran', 10),
         'kategori'              => input_str($in, 'kategori', 50),
         'deskripsi_pengeluaran' => input_str($in, 'deskripsi_pengeluaran', 500),
-        'jml_biaya'             => input_int($in, 'jml_biaya'),
+        'jml_biaya'             => input_rupiah($in, 'jml_biaya'),   // terima 50000 / 50.000 / 50,000
     ];
     $err = [];
     if (!tanggal_valid($d['tgl_pengeluaran'])) { $err[] = 'Tanggal tidak valid.'; }
     if (!in_array($d['kategori'], KATEGORI_PENGELUARAN, true)) { $err[] = 'Kategori tidak valid.'; }
     if ($d['deskripsi_pengeluaran'] === '') { $err[] = 'Keterangan wajib diisi.'; }
-    if ($d['jml_biaya'] === null || $d['jml_biaya'] < 1 || $d['jml_biaya'] > 1000000000) { $err[] = 'Nominal harus bilangan bulat lebih dari 0.'; }
+    if ($d['jml_biaya'] === null || $d['jml_biaya'] < 1 || $d['jml_biaya'] > 1000000000) {
+        $err[] = 'Nominal harus berupa angka lebih dari 0 (contoh: 50000 atau 50.000).';
+        $d['jml_biaya'] = input_str($in, 'jml_biaya', 20);   // tampilkan lagi apa yang diketik
+    }
     return [$d, $err];
 }
 
