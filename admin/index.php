@@ -9,7 +9,7 @@ $cabangAktif = a_cabang_aktif();
 $daftarCabang = a_daftar_cabang();
 
 // Ambil seluruh kamar lalu kelompokkan per cabang (agar ringkasan kamar kosong terpisah per cabang sesuai revisi dosen).
-$semuaKamar = $pdo->query("SELECT nomor_kamar, kelas_kamar, harga_sewa, status_kamar FROM kamar ORDER BY nomor_kamar")->fetchAll();
+$semuaKamar = $pdo->query("SELECT id_cabang, nomor_kamar, kelas_kamar, harga_sewa, status_kamar FROM kamar ORDER BY id_cabang, nomor_kamar")->fetchAll();
 $rekapCabang = [];
 foreach ($daftarCabang as $kode => $info) {
     $rekapCabang[$kode] = ['info' => $info, 'total' => 0, 'terisi' => 0, 'ditahan' => 0, 'kosong' => 0];
@@ -56,7 +56,7 @@ $okupansi = array_values($mapTipe);
 $tugas = [];
 $reservasiBaruCount = 0;
 foreach ($pdo->query(
-    "SELECT p.id_pemesanan, p.tgl_pemesanan, g.nama_lengkap, k.nomor_kamar, k.kelas_kamar FROM pemesanan p
+    "SELECT p.id_pemesanan, p.tgl_pemesanan, g.nama_lengkap, k.id_cabang, k.nomor_kamar, k.kelas_kamar FROM pemesanan p
        JOIN penghuni g ON g.id_penghuni = p.id_penghuni JOIN kamar k ON k.id_kamar = p.id_kamar
       WHERE p.status_pesanan = 'menunggu_verifikasi' AND NOT EXISTS (SELECT 1 FROM pembayaran b WHERE b.id_pemesanan = p.id_pemesanan AND b.status_bayar = 'menunggu')
       ORDER BY p.tgl_pemesanan DESC"
@@ -77,7 +77,7 @@ foreach ($pdo->query(
 $buktiMenungguCount = 0;
 $buktiNamaTerakhir = '';
 foreach ($pdo->query(
-    "SELECT p.id_pemesanan, b.tgl_bayar, b.jml_bayar, g.nama_lengkap, k.nomor_kamar FROM pembayaran b
+    "SELECT p.id_pemesanan, b.tgl_bayar, b.jml_bayar, g.nama_lengkap, k.id_cabang, k.nomor_kamar FROM pembayaran b
        JOIN pemesanan p ON p.id_pemesanan = b.id_pemesanan JOIN penghuni g ON g.id_penghuni = p.id_penghuni
        JOIN kamar k ON k.id_kamar = p.id_kamar
       WHERE b.status_bayar = 'menunggu' ORDER BY b.tgl_bayar DESC"
@@ -97,7 +97,7 @@ foreach ($pdo->query(
 
 $laporanBaruCount = 0;
 foreach ($pdo->query(
-    "SELECT l.id_laporan, l.tgl_laporan, l.deskripsi_laporan, k.nomor_kamar FROM laporan_kerusakan l
+    "SELECT l.id_laporan, l.tgl_laporan, l.deskripsi_laporan, k.id_cabang, k.nomor_kamar FROM laporan_kerusakan l
        JOIN kamar k ON k.id_kamar = l.id_kamar WHERE l.status_laporan = 'baru' ORDER BY l.tgl_laporan DESC"
 ) as $r) {
     $kdCab = a_cabang_kamar($r['nomor_kamar'], $r['id_cabang'] ?? null);

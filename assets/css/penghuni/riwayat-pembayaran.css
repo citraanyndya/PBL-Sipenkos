@@ -150,6 +150,25 @@
     min-width: 150px;
 }
 
+.ket-bayar-utama {
+    font-size: 13px;
+    color: var(--text-dark);
+    line-height: 1.45;
+}
+
+.ket-durasi-sewa {
+    color: #334155;
+    font-weight: 500;
+}
+
+.ket-rentang-sewa {
+    display: block;
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+
 .jumlah-pembayaran {
     color: #1672ee !important;
     font-weight: 500;

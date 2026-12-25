@@ -37,7 +37,14 @@
         }
     });
 
-    // 2. Dialog konfirmasi form hapus & form konfirmasi
+    function kunciSubmitForm(form) {
+        form.querySelectorAll('button[type="submit"]').forEach(function (b) { b.disabled = true; });
+        if (form.id) {
+            document.querySelectorAll('button[type="submit"][form="' + form.id + '"]').forEach(function (b) { b.disabled = true; });
+        }
+    }
+
+    // 2. Dialog konfirmasi form hapus & form konfirmasi (batal tidak mengunci tombol)
     document.addEventListener('submit', function (e) {
         var form = e.target;
         if (form.dataset.dikonfirmasi === '1') { return; }
@@ -57,20 +64,22 @@
             window.App.confirm(opsi).then(function (ya) {
                 if (!ya) { return; }
                 form.dataset.dikonfirmasi = '1';
+                kunciSubmitForm(form);
                 form.submit();
             });
         } else if (window.confirm(opsi.text)) {
             form.dataset.dikonfirmasi = '1';
+            kunciSubmitForm(form);
             form.submit();
         }
     });
 
-    // Cegah klik ganda pada form server-side biasa
-    document.querySelectorAll('form:not([data-ktp-form])').forEach(function (f) {
+    // Cegah klik ganda hanya pada form server-side biasa (bukan form-konfirmasi / form-hapus)
+    document.querySelectorAll('form:not([data-ktp-form]):not(.form-konfirmasi):not(.form-hapus)').forEach(function (f) {
         f.addEventListener('submit', function (ev) {
             if (ev.defaultPrevented) { return; }
             window.setTimeout(function () {
-                f.querySelectorAll('button[type="submit"]').forEach(function (b) { b.disabled = true; });
+                kunciSubmitForm(f);
             }, 0);
         });
     });
@@ -89,7 +98,8 @@
         document.querySelectorAll('[data-tagih-btn]').forEach(function (btn) {
             var id = btn.getAttribute('data-tagih-id');
             var sudahServer = btn.getAttribute('data-sudah-ditagih') === '1';
-            if (sudahServer || (id && logTagih[id] === hariIni)) {
+            var punyaBackend = !!btn.closest('form[data-backend-tagih="1"]');
+            if (sudahServer || (!punyaBackend && id && logTagih[id] === hariIni)) {
                 kunciTombolTagih(btn);
             }
         });
@@ -111,6 +121,11 @@
         var pesan = 'Kirim notifikasi pengingat tagihan' + (sisa ? ' sebesar ' + sisa : '') + ' ke ' + nama + '? Tombol Tagih hanya bisa ditekan 1 kali sehari agar tidak memicu spam.';
         var eksekusi = function (ya) {
             if (!ya) { return; }
+            var formTagih = btn.closest('form[data-backend-tagih="1"]');
+            if (formTagih) {
+                formTagih.submit();
+                return;
+            }
             if (id) {
                 var terbaru = bacaJson('tagih_harian', {});
                 terbaru[id] = hariIni;
@@ -120,9 +135,6 @@
             if (window.App && window.App.toast) {
                 window.App.toast('Notifikasi tagihan dikirim ke ' + nama + '. Tombol dikunci hingga besok.');
             }
-            // Jika nanti backend menambahkan form POST penagihan, otomatis submit formnya:
-            var formTagih = btn.closest('form[data-backend-tagih="1"]');
-            if (formTagih) { formTagih.submit(); }
         };
         if (window.App && window.App.confirm) {
             window.App.confirm({ title: 'Kirim Pengingat Tagihan?', text: pesan, tone: 'primary', okLabel: 'Kirim Tagihan' }).then(eksekusi);
@@ -229,4 +241,112 @@
         });
     }
     initDropdownStatusKamar();
+
+    // 6. Auto-fill Nomor Kamar, Harga Sewa & Fasilitas saat memilih Tipe Kamar di Tambah Kamar
+    function initFormTambahKamar() {
+        var form = document.querySelector('form[data-form-tambah-kamar]');
+        if (!form) { return; }
+        var rawMap = form.getAttribute('data-tipe-map');
+        if (!rawMap) { return; }
+        var petaTipe = {};
+        try {
+            petaTipe = JSON.parse(rawMap);
+        } catch (err) {
+            return;
+        }
+        var selTipe = form.querySelector('#kelas_kamar');
+        var inpNomor = form.querySelector('#nomor_kamar');
+        var inpHarga = form.querySelector('#harga_sewa');
+        var checkboxes = form.querySelectorAll('input[name="fasilitas[]"]');
+        if (!selTipe) { return; }
+
+        selTipe.addEventListener('change', function () {
+            var info = petaTipe[selTipe.value];
+            if (!info) { return; }
+            if (inpNomor && info.nomor) {
+                inpNomor.value = info.nomor;
+            }
+            if (inpHarga && info.harga) {
+                inpHarga.value = info.harga;
+            }
+            var daftarFas = Array.isArray(info.fasilitas) ? info.fasilitas.map(Number) : [];
+            checkboxes.forEach(function (cb) {
+                cb.checked = daftarFas.indexOf(Number(cb.value)) !== -1;
+            });
+        });
+    }
+    initFormTambahKamar();
+
+    // 7. Fallback gambar otomatis (patuh CSP tanpa inline onerror) bila berkas upload tidak tersedia
+    document.addEventListener('error', function (e) {
+        var img = e.target;
+        if (!img || img.tagName !== 'IMG') { return; }
+        var fb = img.getAttribute('data-fallback-src');
+        if (!fb || img.getAttribute('data-fallback-applied') === '1') { return; }
+        img.setAttribute('data-fallback-applied', '1');
+        img.src = fb;
+        if (img.hasAttribute('data-zoom')) {
+            img.setAttribute('data-zoom', fb);
+        }
+    }, true);
+
+    // 8. Input Nominal Rupiah (format ribuan otomatis mis. 50.000 / 49.999 + validasi > 0)
+    function bersihkanDigitRupiah(val) {
+        var s = String(val || '').trim().replace(/^(rp|idr)\s*/i, '');
+        if (!s || s.charAt(0) === '-') { return ''; }
+        s = s.replace(/[.,]\d{1,2}$/, '');
+        return s.replace(/\D+/g, '').replace(/^0+/, '');
+    }
+
+    function formatRibuanIndo(digits) {
+        if (!digits) { return ''; }
+        return digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
+
+    function initInputRupiah() {
+        document.querySelectorAll('input[data-input-rupiah]').forEach(function (inp) {
+            var awal = bersihkanDigitRupiah(inp.value);
+            if (awal) {
+                inp.value = formatRibuanIndo(awal);
+            }
+
+            inp.addEventListener('input', function () {
+                var digits = inp.value.replace(/\D+/g, '').replace(/^0+/, '');
+                inp.value = formatRibuanIndo(digits);
+                if (!digits || Number(digits) < 1) {
+                    inp.setCustomValidity('Nominal harus lebih besar dari 0.');
+                } else {
+                    inp.setCustomValidity('');
+                }
+            });
+
+            var form = inp.form;
+            if (form) {
+                form.addEventListener('submit', function (e) {
+                    var digits = bersihkanDigitRupiah(inp.value);
+                    if (!digits || Number(digits) < 1) {
+                        inp.setCustomValidity('Nominal harus lebih besar dari 0.');
+                        inp.reportValidity();
+                        e.preventDefault();
+                        return;
+                    }
+                    inp.setCustomValidity('');
+                    inp.value = digits;
+                });
+            }
+        });
+    }
+    initInputRupiah();
+})();
+
+/* Kolom nominal Rupiah: tampilkan pemisah ribuan saat mengetik (50000 -> 50.000).
+   Server tetap memvalidasi ulang lewat input_rupiah(), jadi 50000 / 50.000 / 50,000 sama-sama diterima. */
+(function () {
+    'use strict';
+    document.querySelectorAll('input[data-rupiah]').forEach(function (el) {
+        el.addEventListener('input', function () {
+            var digit = el.value.replace(/\D/g, '').slice(0, 12);
+            el.value = digit ? digit.replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '';
+        });
+    });
 })();

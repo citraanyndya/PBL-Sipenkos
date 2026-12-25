@@ -3,7 +3,7 @@
 --   penghuni  : + nama_kontak_darurat, + hubungan_kontak_darurat
 --   pembayaran: + metode_bayar (transfer|tunai), + jenis_bayar (penuh|dp|pelunasan)
 --               (kolom bukti_transfer tetap dipakai: berisi foto bukti transfer ATAU foto kwitansi bila tunai)
---   pemesanan : + id_pemesanan_asal (penanda perpanjangan; boleh pindah kamar/tipe)
+--   pemesanan : + id_pemesanan_asal (penanda perpanjangan; kamar yang sama)
 
 -- 1) Kontak darurat: siapa yang dihubungi + hubungannya.
 ALTER TABLE penghuni ADD COLUMN IF NOT EXISTS nama_kontak_darurat      VARCHAR(100);

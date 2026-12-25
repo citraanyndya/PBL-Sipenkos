@@ -17,10 +17,10 @@ $periode = BULAN_INDO[(int) substr($bulan, 5, 2)] . ' ' . substr($bulan, 0, 4);
 
 // Ambil pembayaran diterima pada periode ini beserta kamar agar menyesuaikan cabang aktif dari Dashboard.
 $stmtBayar = $pdo->prepare(
-    "SELECT b.jml_bayar, k.id_kamar, k.nomor_kamar, k.kelas_kamar
+    "SELECT b.jml_bayar, k.id_kamar, k.id_cabang, k.nomor_kamar, k.kelas_kamar
        FROM pembayaran b JOIN pemesanan p ON p.id_pemesanan = b.id_pemesanan JOIN kamar k ON k.id_kamar = p.id_kamar
       WHERE b.status_bayar = 'diterima' AND b.tgl_verifikasi >= :awal AND b.tgl_verifikasi < :akhir
-      ORDER BY k.nomor_kamar"
+      ORDER BY k.id_cabang, k.nomor_kamar"
 );
 $stmtBayar->execute(['awal' => $awal, 'akhir' => $akhir]);
 
@@ -68,19 +68,19 @@ require_once __DIR__ . '/../../includes/header.php';
         <h1 class="page-title">Laporan Keuangan</h1>
         <p class="page-subtitle">Ringkasan keuangan kos · <?= e($periode) ?><?= $cabangAktif !== '' ? ' · ' . e(a_nama_cabang($cabangAktif)) : '' ?></p>
     </div>
-    <div class="page-actions">
-        <a class="btn btn-primary btn-md" href="../pengeluaran/tambah.php">+ Tambah Pengeluaran</a>
-    </div>
 </div>
 <?= a_subnav([
     'ringkasan'   => ['Ringkasan Laba Rugi', 'index.php?tab=ringkasan&bulan=' . urlencode($bulan)],
     'pengeluaran' => ['Kelola Pengeluaran Operasional', '../pengeluaran/list.php?bulan=' . urlencode($bulan)],
     'kamar'       => ['Pendapatan Kotor per Kamar', 'index.php?tab=kamar&bulan=' . urlencode($bulan)],
 ], $tab) ?>
-<form method="get" action="index.php" class="search-form">
+<form method="get" action="index.php" class="period-filter-bar">
     <input type="hidden" name="tab" value="<?= e($tab) ?>">
-    <div class="field"><label class="field-label" for="bulan">Periode Bulan</label><input class="input" type="month" id="bulan" name="bulan" value="<?= e($bulan) ?>"></div>
-    <button type="submit" class="btn btn-primary btn-md">Tampilkan</button>
+    <label class="period-input-wrap" for="bulan">
+        <span class="period-prefix"><?= a_ikon('calendar-check') ?><span>Periode Bulan:</span></span>
+        <input class="period-month-input" type="month" id="bulan" name="bulan" value="<?= e($bulan) ?>">
+    </label>
+    <button type="submit" class="btn btn-primary btn-period-submit">Tampilkan</button>
 </form>
 
 <?php if ($tab === 'ringkasan'): ?>

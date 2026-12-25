@@ -61,6 +61,46 @@ function input_int(array $sumber, string $kunci): ?int
     return $hasil === false ? null : $hasil;
 }
 
+/**
+ * Ambil nominal Rupiah (bilangan bulat) dari input yang boleh memakai pemisah ribuan.
+ * Diterima: 50000, 50.000, 50,000, "Rp 50.000", 1.250.000, 50.000,00 / 50000.00 (pecahan nol).
+ * Ditolak (null): kosong, huruf, pecahan bukan nol (50,5), lebih dari 12 digit.
+ */
+function input_rupiah(array $sumber, string $kunci): ?int
+{
+    $v = $sumber[$kunci] ?? null;
+    if (!is_string($v) && !is_int($v)) {
+        return null;
+    }
+    $v = preg_replace('/^\s*rp\.?\s*/i', '', trim((string) $v));
+    $v = str_replace(["\xC2\xA0", ' '], '', $v);
+    if ($v === '') {
+        return null;
+    }
+    if (ctype_digit($v)) {
+        $angka = $v;                                                   // 50000
+    } elseif (preg_match('/^\d{1,3}(?:[.,]\d{3})+$/', $v)) {
+        $angka = preg_replace('/[.,]/', '', $v);                       // 50.000 / 1,250,000
+    } elseif (preg_match('/^(\d{1,3}(?:[.,]\d{3})*|\d+)[.,]0{1,2}$/', $v, $m)) {
+        $angka = preg_replace('/[.,]/', '', $m[1]);                    // 50.000,00 / 50000.00
+    } else {
+        return null;
+    }
+    return strlen($angka) > 12 ? null : (int) $angka;
+}
+
+/** Nilai awal kolom nominal: 50000 atau "50000.00" (dari DB) -> "50.000"; teks lain apa adanya. */
+function nominal_input($v): string
+{
+    if ($v === null || $v === '') {
+        return '';
+    }
+    if (is_int($v) || is_float($v) || (is_string($v) && preg_match('/^\d+(\.\d{2})?$/', $v))) {
+        return number_format((float) $v, 0, ',', '.');
+    }
+    return (string) $v;
+}
+
 /** Pindah halaman lalu hentikan skrip (harus dipanggil sebelum ada output). */
 function redirect(string $url): void
 {

@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 /**
  * Kerangka tampilan frontend tim (calon-penghuni, penghuni, auth) - HTML/CSS asli tim, data dari backend.
  * Wajib di-include SETELAH bootstrap.php dan koneksi.php. Semua halaman berada 1 folder di bawah root ($base = '../').
@@ -48,6 +48,7 @@ function fe_head(string $judul, string $folderCss, array $css): void
 {
     echo '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">';
     echo '<title>' . e($judul) . ' - SIPENKOS</title>';
+    echo '<link rel="icon" type="image/svg+xml" href="../assets/images/admin/favicon.svg">';
     echo '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>';
     echo '<link href="' . FE_FONT . '" rel="stylesheet">';
     foreach (array_merge(['style'], $css) as $c) {
@@ -87,6 +88,7 @@ function fe_akhir_calon(array $js = []): void
     echo '<p class="footer-location">Kos Bu Nining · Malang, Jawa Timur</p><div class="kontak"><span>📍 Tersedia di beberapa lokasi di Malang</span><span>💬 WhatsApp 0854-4421-1076</span><span>⏰ Jam bertamu 07.00–22.00 WIB</span></div>';
     echo '<div class="copyright">© 2026 SIPENKOS - Kos Bu Nining Malang</div></footer>';
     echo '<script src="../assets/js/umum.js"></script>';
+    echo '<script src="../assets/js/common/notifikasi-filter.js"></script>';
     foreach ($js as $j) {
         echo '<script src="../assets/js/' . e($j) . '.js"></script>';
     }
@@ -100,29 +102,72 @@ function fe_awal_auth(string $judul, array $css = []): void
     echo '<body>';
 }
 
-/** Kerangka area penghuni (sidebar + topbar). $aktif: dashboard|tagihan|riwayat|perpanjangan|laporan|aturan */
+/** Kerangka area penghuni (sidebar + topbar). $aktif: dashboard|tagihan|riwayat|perpanjangan|laporan|datadiri|aturan */
 function fe_awal_penghuni(PDO $pdo, string $judul, array $css = [], string $aktif = ''): void
 {
     fe_head($judul, 'penghuni', $css);
-    $menu = ['dashboard' => ['dashboard.php', '▦', 'Dashboard'], 'tagihan' => ['tagihan.php', '▤', 'Tagihan'], 'riwayat' => ['riwayat-pembayaran.php', '◴', 'Riwayat Pembayaran'],
-             'perpanjangan' => ['perpanjangan-sewa.php', '▣', 'Perpanjangan Sewa'], 'laporan' => ['laporan-kerusakan.php', '⚒', 'Laporan Kerusakan'], 'datadiri' => ['data-diri.php', '◉', 'Data Diri'], 'aturan' => ['aturan.php', '⚑', 'Kebijakan &amp; Aturan Kos']];
-    $nama = $_SESSION['nama'] ?? '';
-    echo '<body><div class="dashboard-layout"><aside class="sidebar" id="sidebar"><nav class="sidebar-nav" aria-label="Navigasi utama">';
-    foreach ($menu as $k => [$url, $ik, $lbl]) {
-        echo '<a class="nav-link' . ($aktif === $k ? ' active' : '') . '" href="' . $url . '"><span class="nav-icon">' . $ik . '</span>' . $lbl . '</a>';
+    $menu = [
+        'dashboard'    => ['dashboard.php',         'layout-grid',  'Dashboard'],
+        'tagihan'      => ['tagihan.php',            'receipt-text', 'Tagihan'],
+        'riwayat'      => ['riwayat-pembayaran.php', 'clock',        'Riwayat Pembayaran'],
+        'perpanjangan' => ['perpanjangan-sewa.php',  'calendar',     'Perpanjangan Sewa'],
+        'laporan'      => ['laporan-kerusakan.php',  'wrench',       'Laporan Kerusakan'],
+        'datadiri'     => ['data-diri.php',          'users',        'Data Diri'],
+        'aturan'       => ['aturan.php',             'file-text',    'Aturan Kos'],
+    ];
+    $nama      = $_SESSION['nama'] ?? '';
+    $notifBaru = fe_notif_baru($pdo);
+    // Sidebar
+    echo '<body class="ph-layout"><div class="ph-app">'
+        . '<aside class="ph-sidebar" id="phSidebar">'
+        . '<nav class="ph-sidebar-nav">';
+    foreach ($menu as $k => [$url, $ico, $lbl]) {
+        echo '<a class="ph-nav-link' . ($aktif === $k ? ' ph-nav-active' : '') . '" href="' . $url . '"'
+            . ($aktif === $k ? ' aria-current="page"' : '') . '>'
+            . '<i class="icon icon-' . $ico . '" aria-hidden="true"></i>'
+            . '<span>' . $lbl . '</span></a>';
     }
-    echo '</nav><div class="sidebar-bottom"><a class="logout-button" id="logoutButton" href="../auth/logout.php"><span class="nav-icon">⇥</span>Keluar</a></div></aside>';
-    echo '<main class="main-area"><header class="navbar"><div class="container navbar-container"><a href="dashboard.php" class="logo"><span class="logo-judul">SIPENKOS</span><span class="logo-divider">|</span><span class="logo-pendukung">Kos Bu Nining</span></a></div>';
-    echo '<div class="user-profile" id="userProfile"><a class="btn-icon-notif" href="notifikasi.php" title="Notifikasi" aria-label="Notifikasi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>' . (fe_notif_baru($pdo) ? '<span class="badge-dot" id="notificationDot"></span>' : '') . '</a>';
-    echo '<span class="header-divider" aria-hidden="true"></span><div class="account"><span class="user-avatar">' . e(inisial($nama)) . '</span><span class="user-name">' . e($nama) . '</span></div></div></header>';
-    echo '<section class="container">';
+    echo '</nav>'
+        . '<div class="ph-sidebar-footer">'
+        . '<a class="ph-nav-link ph-nav-danger" href="../auth/logout.php" id="logoutButton">'
+        . '<i class="icon icon-log-out" aria-hidden="true"></i><span>Keluar</span>'
+        . '</a></div></aside>';
+    // Topbar
+    echo '<div class="ph-body">'
+        . '<header class="ph-topbar">'
+        . '<div class="ph-topbar-left">'
+        . '<button type="button" class="ph-icon-btn ph-sidebar-toggle" id="phSidebarToggle" aria-label="Buka menu" aria-expanded="false" aria-controls="phSidebar">'
+        . '<i class="icon icon-menu" aria-hidden="true"></i></button>'
+        . '<a href="dashboard.php" class="ph-logo" aria-label="SIPENKOS">'
+        . '<span>SIPENK</span>'
+        . '<svg class="ph-logo-house" viewBox="0 0 18 16" aria-hidden="true">'
+        . '<path d="M2 7.2 9 1.6l7 5.6V14.4H2Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>'
+        . '<path d="M7 14.4V9.6h4v4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>'
+        . '</svg><span>S</span></a>'
+        . '<span class="ph-sep"></span>'
+        . '<span class="ph-kos">Kos Bu Nining</span>'
+        . '</div>'
+        . '<div class="ph-topbar-right">'
+        . '<a href="notifikasi.php" class="ph-icon-btn ph-notif-btn" aria-label="Notifikasi">'
+        . '<i class="icon icon-bell" aria-hidden="true"></i>'
+        . ($notifBaru ? '<span class="ph-notif-dot"></span>' : '')
+        . '</a>'
+        . '<span class="ph-sep"></span>'
+        . '<div class="ph-profile">'
+        . '<span class="ph-avatar">' . e(inisial($nama)) . '</span>'
+        . '<span class="ph-profile-name">' . e($nama) . '</span>'
+        . '</div>'
+        . '</div></header>';
+    echo '<main class="ph-main" id="phMain">';
     fe_flash();
 }
 
 function fe_akhir_penghuni(array $js = []): void
 {
-    echo '</section></main></div><div class="sidebar-overlay" id="sidebarOverlay"></div>';
+    echo '</main></div></div>';
+    echo '<div class="ph-sidebar-backdrop" id="phBackdrop"></div>';
     echo '<script src="../assets/js/umum.js"></script>';
+    echo '<script src="../assets/js/common/notifikasi-filter.js"></script>';
     foreach ($js as $j) {
         echo '<script src="../assets/js/' . e($j) . '.js"></script>';
     }
@@ -264,14 +309,15 @@ function fe_kartu_kamar(array $t, bool $detail, int $cabang): string
 /** Sewa aktif penghuni yang sedang login (masa sewa gabungan termasuk perpanjangan). */
 function fe_sewa_aktif(PDO $pdo): ?array
 {
-    $s = $pdo->prepare("SELECT k.id_kamar, k.id_cabang, c.nama_cabang, c.alamat AS alamat_cabang, k.nomor_kamar, k.kelas_kamar, k.harga_sewa, k.foto_kamar, MIN(p.tgl_mulai) AS mulai, MAX(" . sql_selesai('p') . ") AS selesai,
+    $s = $pdo->prepare("SELECT k.id_kamar, k.id_cabang, c.nama_cabang, c.alamat AS alamat_cabang, k.nomor_kamar, k.kelas_kamar, k.harga_sewa, k.foto_kamar, MIN(p.tgl_mulai) AS mulai,
+                                 (SELECT MAX(" . sql_selesai('p3') . ") FROM pemesanan p3 WHERE p3.id_penghuni = :u3 AND p3.status_pesanan = 'diterima') AS selesai,
                                  (SELECT p2.harga_sewa_saat_pesan FROM pemesanan p2
                                    WHERE p2.id_penghuni = :u2 AND p2.id_kamar = k.id_kamar AND p2.status_pesanan = 'diterima'
                                    ORDER BY (p2.tgl_mulai <= CURRENT_DATE) DESC, p2.tgl_mulai DESC LIMIT 1) AS harga_kontrak
                           FROM pemesanan p JOIN kamar k ON k.id_kamar = p.id_kamar JOIN cabang c ON c.id_cabang = k.id_cabang
                          WHERE p.id_penghuni = :u AND p.status_pesanan = 'diterima' AND " . sql_selesai('p') . " >= CURRENT_DATE
                          GROUP BY k.id_kamar, k.id_cabang, c.nama_cabang, c.alamat ORDER BY MIN(p.tgl_mulai) LIMIT 1");
-    $s->execute(['u' => $_SESSION['user_id'], 'u2' => $_SESSION['user_id']]);
+    $s->execute(['u' => $_SESSION['user_id'], 'u2' => $_SESSION['user_id'], 'u3' => $_SESSION['user_id']]);
     return $s->fetch() ?: null;
 }
 
@@ -293,6 +339,22 @@ function fe_wajib_aktif(PDO $pdo): array
         redirect('../calon-penghuni/status-reservasi.php');
     }
     return $sewa;
+}
+
+/**
+ * Apakah data diri penghuni sudah lengkap (NIK + foto KTP + kontak darurat)?
+ * Bila ya, form-sewa tidak perlu meminta data ini lagi.
+ * Terima array baris dari tabel penghuni (kolom: nik, foto_ktp, kontak_darurat, nama_kontak_darurat).
+ */
+function data_diri_lengkap(?array $p): bool
+{
+    if (!$p) {
+        return false;
+    }
+    return !empty($p['nik'])
+        && !empty($p['foto_ktp'])
+        && !empty($p['kontak_darurat'])
+        && !empty($p['nama_kontak_darurat']);
 }
 
 /** Pecah deskripsi laporan "[Kategori] Judul\nIsi" menjadi [kategori, judul, isi]. */
@@ -317,7 +379,6 @@ if (!function_exists('nama_bulan')) {
         return $b[(int) date('n', $t)] . ' ' . date('Y', $t);
     }
 }
-
 
 /**
  * Peringatan status data diri/KTP untuk penghuni yang login: null bila tidak perlu.

@@ -1,107 +1,234 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Riwayat Pembayaran - SIPENKOS</title>
+<?php
+$base = '../';
+require_once __DIR__ . '/../includes/auth.php';
+wajib_role('penghuni');
+require_once __DIR__ . '/../includes/koneksi.php';
+require_once __DIR__ . '/../includes/fe.php';
+fe_wajib_aktif($pdo);
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-  
-    <link rel="stylesheet" href="../assets/css/penghuni/style.css">
-    <link rel="stylesheet" href="../assets/css/penghuni/riwayat-pembayaran.css">
-</head>
-<body>
-    <div class="riwayat-layout">
-        <aside class="sidebar" id="sidebar">
-            <nav class="sidebar-nav" aria-label="Navigasi utama">
-              <a class="nav-link" href="dashboard.php"><span class="nav-icon">▦</span>Dashboard</a>
-              <a class="nav-link" href="tagihan.php"><span class="nav-icon">▤</span>Tagihan</a>
-              <a class="nav-link active" href="riwayat-pembayaran.php"><span class="nav-icon">◴</span>Riwayat Pembayaran</a>
-              <a class="nav-link" href="perpanjangan-sewa.php"><span class="nav-icon">▣</span>Perpanjangan Sewa</a>
-              <a class="nav-link" href="laporan-kerusakan.php"><span class="nav-icon">⚒</span>Laporan Kerusakan</a>
-              <a class="nav-link" href="aturan.php"><span class="nav-icon">⚑</span>Kebijakan &amp; Aturan Kos</a>
-            </nav>
-                <div class="sidebar-bottom">
-                <button class="logout-button" id="logoutButton" type="button"><span class="nav-icon">⇥</span>Keluar</button>
-            </div>
-        </aside>
+$u = (int) $_SESSION['user_id'];
 
-        <main class="main-area">
-            <header class="navbar">
-                <div class="container navbar-container">
-                  <a href="dashboard.php" class="logo">
-                    <span class="logo-judul">SIPENKOS</span>
-                    <span class="logo-divider">|</span>
-                    <span class="logo-pendukung">Kos Bu Nining</span>
-                  </a>
-                </div>
+// ── Filter bulan (opsional) ───────────────────────────────────────────────
+$filterBulan = input_str($_GET, 'bulan', 7); // format: YYYY-MM
 
-                  <div class="user-profile" id="userProfile" style="display: none;">
-                    <a class="btn-icon-notif" href="notifikasi.php" title="Notifikasi" aria-label="Notifikasi">
-                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
-                      <span class="badge-dot" id="notificationDot" hidden></span>
-                    </a>
-                    <span class="header-divider" aria-hidden="true"></span>
-                    <div class="account">
-                        <span class="user-avatar" id="headerAvatar"></span>
-                        <span class="user-name" id="headerName"></span>
-                    </div>
-                  </div>
-            </header>
-       
-        <section class="container">
-            <div class="riwayat-heading">
-                <h1>Riwayat Pembayaran</h1>
-                <p>Daftar transaksi pembayaran sewa kamu</p>
-            </div>
+// ── Query riwayat pembayaran ──────────────────────────────────────────────
+// Semua pembayaran milik penghuni ini (semua status), terbaru di atas.
+$sql = "
+    SELECT
+        b.id_pembayaran,
+        b.tgl_bayar,
+        b.jml_bayar,
+        b.metode_bayar,
+        b.jenis_bayar,
+        b.status_bayar,
+        b.alasan_penolakan,
+        b.bukti_transfer,
+        p.id_pemesanan,
+        p.id_pemesanan_asal,
+        p.durasi_bulan,
+        p.tgl_mulai,
+        " . sql_selesai('p') . " AS tgl_selesai,
+        k.nomor_kamar,
+        k.kelas_kamar
+    FROM pembayaran b
+    JOIN pemesanan  p ON p.id_pemesanan = b.id_pemesanan
+    JOIN kamar      k ON k.id_kamar     = p.id_kamar
+    WHERE p.id_penghuni = :u
+";
+$params = ['u' => $u];
 
-            <div class="riwayat-filter">
-                <label for="filterBulan">Bulan</label>
-                <select id="filterBulan" class="filter-bulan" disabled>
-                    <option value="">Semua bulan</option>
-                </select>
-                <button type="button" id="resetFilter" class="btn-reset-filter" hidden>Reset</button>
-                <span class="filter-info" id="infoFilter"></span>
-            </div>
+if ($filterBulan !== '' && preg_match('/^\d{4}-\d{2}$/', $filterBulan)) {
+    $sql   .= " AND to_char(b.tgl_bayar, 'YYYY-MM') = :bln";
+    $params['bln'] = $filterBulan;
+}
+$sql .= " ORDER BY b.tgl_bayar DESC, b.id_pembayaran DESC";
 
-            <div class="riwayat-card">
-                <div class="table-responsive">
-                    <table class="tabel-riwayat">
-                        <thead>
-                            <tr>
-                                <th>Tanggal Bayar</th>
-                                <th>Kamar</th>
-                                <th>Jenis</th>
-                                <th>Jumlah</th>
-                                <th>Metode</th>
-                                <th>Status</th>
-                                <th>Bukti</th>
-                            </tr>
-                        </thead>
+$stmt = $pdo->prepare($sql);
+$stmt->execute($params);
+$riwayat = $stmt->fetchAll();
 
-                        <tbody id="daftarRiwayat">
-                            <tr>
-                                <td colspan="7" class="loading-riwayat">Memuat riwayat pembayaran...</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </section>
+// ── Daftar bulan untuk filter dropdown ───────────────────────────────────
+$bulanStmt = $pdo->prepare("
+    SELECT DISTINCT to_char(b.tgl_bayar, 'YYYY-MM') AS bln
+    FROM pembayaran b
+    JOIN pemesanan p ON p.id_pemesanan = b.id_pemesanan
+    WHERE p.id_penghuni = :u
+    ORDER BY 1 DESC
+");
+$bulanStmt->execute(['u' => $u]);
+$daftarBulan = $bulanStmt->fetchAll(PDO::FETCH_COLUMN);
 
-        <dialog id="dialogBukti" class="dialog-bukti">
-            <div class="dialog-header">
-                <h2>Bukti Pembayaran</h2>
-                <button type="button" id="tutupBukti" class="btn-tutup">✕</button>
-            </div>
+// ── Label tampilan ────────────────────────────────────────────────────────
+$labelJenis = [
+    'penuh'      => 'Bayar Penuh',
+    'dp'         => 'DP (Uang Muka)',
+    'pelunasan'  => 'Pelunasan',
+];
+$labelMetode = [
+    'transfer' => 'Transfer Bank',
+    'tunai'    => 'Tunai',
+];
+$labelStatus = [
+    'menunggu' => ['Menunggu',   'status-menunggu'],
+    'diterima' => ['Diterima',   'status-diterima'],
+    'ditolak'  => ['Ditolak',    'status-ditolak'],
+];
 
-            <div id="isiBukti" class="isi-bukti"></div>
-        </dialog>
-        
+$fmtTglLengkap = static function (?string $tgl): string {
+    if (!$tgl) {
+        return '-';
+    }
+    $t = strtotime($tgl);
+    if ($t === false) {
+        return $tgl;
+    }
+    return (int) date('j', $t) . ' ' . (BULAN_INDO[(int) date('n', $t)] ?? date('M', $t)) . ' ' . date('Y', $t);
+};
+
+fe_awal_penghuni($pdo, 'Riwayat Pembayaran', ['riwayat-pembayaran'], 'riwayat');
+?>
+
+<div class="riwayat-heading">
+    <h1>Riwayat Pembayaran</h1>
+    <p>Semua transaksi pembayaran sewa kamar kamu</p>
+</div>
+
+<!-- Filter Bulan -->
+<form method="get" action="riwayat-pembayaran.php" id="formFilter" class="riwayat-filter">
+    <label for="filterBulan">Bulan</label>
+    <select id="filterBulan" name="bulan" class="filter-bulan">
+        <option value="">Semua bulan</option>
+        <?php foreach ($daftarBulan as $bln):
+            $parts   = explode('-', $bln);
+            $label   = (BULAN_INDO[(int)$parts[1]] ?? $parts[1]) . ' ' . $parts[0];
+        ?>
+        <option value="<?= e($bln) ?>"<?= $filterBulan === $bln ? ' selected' : '' ?>>
+            <?= e($label) ?>
+        </option>
+        <?php endforeach; ?>
+    </select>
+    <?php if ($filterBulan !== ''): ?>
+    <a href="riwayat-pembayaran.php" class="btn-reset-filter">Reset</a>
+    <?php endif; ?>
+</form>
+
+<!-- Tabel riwayat -->
+<div class="riwayat-card">
+    <div class="table-responsive">
+        <table class="tabel-riwayat">
+            <thead>
+                <tr>
+                    <th>Tanggal</th>
+                    <th>Kamar</th>
+                    <th>Keterangan Pembayaran</th>
+                    <th>Jumlah</th>
+                    <th>Metode</th>
+                    <th>Status</th>
+                    <th>Bukti</th>
+                </tr>
+            </thead>
+            <tbody>
+            <?php if (empty($riwayat)): ?>
+                <tr>
+                    <td colspan="7" class="riwayat-kosong">
+                        <?= $filterBulan !== '' ? 'Tidak ada pembayaran pada bulan ini.' : 'Belum ada riwayat pembayaran.' ?>
+                    </td>
+                </tr>
+            <?php else: foreach ($riwayat as $r):
+                [$statusLabel, $statusClass] = $labelStatus[$r['status_bayar']] ?? ['—', ''];
+                $jenisLabel   = $labelJenis[$r['jenis_bayar']]   ?? $r['jenis_bayar'];
+                $metodeLabel  = $labelMetode[$r['metode_bayar']] ?? $r['metode_bayar'];
+                $isPerpanjang = !empty($r['id_pemesanan_asal']);
+                $urlBukti     = $r['bukti_transfer'] ? e(url_berkas('bukti', $r['bukti_transfer'])) : '';
+            ?>
+                <tr>
+                    <td>
+                        <div><?= e(tgl_indo($r['tgl_bayar'])) ?></div>
+                        <span class="keterangan-bayar">
+                            <?= date('H:i', strtotime($r['tgl_bayar'])) ?> WIB
+                        </span>
+                    </td>
+                    <td>
+                        <div class="periode-text">
+                            <strong>No. <?= e($r['nomor_kamar']) ?></strong><br>
+                            <?= e($r['kelas_kamar']) ?>
+                            <?php if ($isPerpanjang): ?>
+                            <br><span class="badge-perpanjang">Perpanjangan</span>
+                            <?php endif; ?>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="ket-bayar-utama">
+                            <strong><?= e($jenisLabel) ?></strong>
+                            <span class="ket-durasi-sewa">untuk <?= (int) $r['durasi_bulan'] ?> bulan</span>
+                        </div>
+                        <span class="ket-rentang-sewa">
+                            <?= e($fmtTglLengkap($r['tgl_mulai'])) ?> &ndash; <?= e($fmtTglLengkap($r['tgl_selesai'])) ?>
+                        </span>
+                    </td>
+                    <td class="jumlah-pembayaran"><?= e(rupiah($r['jml_bayar'])) ?></td>
+                    <td><?= e($metodeLabel) ?></td>
+                    <td>
+                        <span class="status-badge <?= $statusClass ?>">
+                            <?= e($statusLabel) ?>
+                        </span>
+                        <?php if ($r['status_bayar'] === 'ditolak' && $r['alasan_penolakan']): ?>
+                        <span class="alasan-tolak"><?= e($r['alasan_penolakan']) ?></span>
+                        <?php endif; ?>
+                    </td>
+                    <td>
+                        <?php if ($urlBukti): ?>
+                        <button type="button" class="btn-lihat-bukti"
+                                data-bukti="<?= $urlBukti ?>"
+                                data-tgl="<?= e(tgl_indo($r['tgl_bayar'])) ?>">
+                            Lihat
+                        </button>
+                        <?php else: ?>
+                        <span class="keterangan-bayar">—</span>
+                        <?php endif; ?>
+                    </td>
+                </tr>
+            <?php endforeach; endif; ?>
+            </tbody>
+        </table>
     </div>
-    <script src="../assets/js/penghuni/common.js"></script>
-    <script src="../assets/js/penghuni/riwayat-pembayaran.js"></script>
-</body>
-</html>
+</div>
+
+<p class="riwayat-catatan">
+    Riwayat menampilkan semua transaksi: reservasi baru, pelunasan DP, dan perpanjangan sewa.
+</p>
+
+<!-- Dialog bukti -->
+<dialog id="dialogBukti" class="dialog-bukti">
+    <div class="dialog-header">
+        <div>
+            <h2>Bukti Pembayaran</h2>
+            <p id="dialogTgl" style="margin:2px 0 0;font-size:13px;color:#64748b"></p>
+        </div>
+        <button type="button" id="tutupBukti" class="btn-tutup" aria-label="Tutup">✕</button>
+    </div>
+    <div id="isiBukti" class="isi-bukti">
+        <img id="gambarBukti" src="" alt="Bukti pembayaran" style="width:100%;border-radius:8px">
+    </div>
+</dialog>
+
+<style>
+.riwayat-catatan {
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--ph-muted, #64748b);
+    text-align: center;
+}
+.badge-perpanjang {
+    display: inline-block;
+    margin-top: 3px;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #1d4ed8;
+    background: #dbeafe;
+    border-radius: 20px;
+}
+</style>
+
+<?php fe_akhir_penghuni(['penghuni/riwayat-pembayaran']); ?>

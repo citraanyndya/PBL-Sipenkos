@@ -53,29 +53,21 @@ if (!$lap): ?>
         <div class="detail-row"><span class="detail-label">Ditangani oleh</span><span class="detail-value"><?= $lap['nama_pengelola'] ? e($lap['nama_pengelola']) : '- (belum ada yang menangani)' ?></span></div>
         <div class="detail-row"><span class="detail-label">Keterangan penghuni</span><span class="detail-value"><?= nl2br(e($isi)) ?></span></div>
         <div class="detail-row"><span class="detail-label">Foto kerusakan</span><span class="detail-value">
-            <?php if ($lap['foto_kerusakan']): ?>
-                <a class="link" href="<?= e(url_berkas('kerusakan', $lap['foto_kerusakan'])) ?>" target="_blank" rel="noopener">Buka foto ukuran penuh</a>
-                <img src="<?= e(url_berkas('kerusakan', $lap['foto_kerusakan'])) ?>" alt="Foto kerusakan dari <?= e($lap['nama_lengkap']) ?>" style="display:block;max-width:360px;margin-top:10px;border-radius:8px">
+            <?php if ($lap['foto_kerusakan']):
+                $urlFotoLap = a_url_berkas('kerusakan', $lap['foto_kerusakan']);
+            ?>
+                <img class="doc-preview-img"
+                     data-zoom="<?= e($urlFotoLap) ?>"
+                     data-zoom-alt="Foto kerusakan dari <?= e($lap['nama_lengkap']) ?>"
+                     data-fallback-src="<?= e(a_fallback_berkas('kerusakan')) ?>"
+                     src="<?= e($urlFotoLap) ?>"
+                     alt="Foto kerusakan dari <?= e($lap['nama_lengkap']) ?>"
+                     style="display:block;max-width:360px;margin-top:10px;border-radius:8px">
             <?php else: ?>
                 - (penghuni tidak melampirkan foto)
             <?php endif; ?>
         </span></div>
     </div>
-</div>
-
-<div class="card card-pad card-section">
-    <h3 class="card-title">Tindak Lanjut</h3>
-    <?php if ($berikut): ?>
-        <p class="table-note">Status berjalan satu arah: Belum Dikerjakan &rarr; Diproses &rarr; Selesai.</p>
-        <form method="post" action="proses_status.php" class="form-konfirmasi" data-konfirmasi="<?= e($berikut[1]) ?> untuk laporan dari <?= e($lap['nama_lengkap']) ?>?" data-ok="Ya, Lanjut" style="margin-top:12px">
-            <?= csrf_field() ?>
-            <input type="hidden" name="id" value="<?= (int) $lap['id_laporan'] ?>">
-            <input type="hidden" name="status" value="<?= e($berikut[0]) ?>">
-            <button type="submit" class="btn btn-primary btn-md"><?= e($berikut[1]) ?></button>
-        </form>
-    <?php else: ?>
-        <p class="table-note">Laporan ini sudah selesai. Tidak ada tindakan lanjutan.</p>
-    <?php endif; ?>
 </div>
 <?php endif; ?>
 <?php require_once __DIR__ . '/../../includes/footer.php'; ?>

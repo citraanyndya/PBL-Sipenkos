@@ -6,7 +6,7 @@ wajib_role('pengelola');
 $judul_halaman = "Data Kamar";
 
 $cabangAktif = a_cabang_aktif();
-$semuaKamar = $pdo->query("SELECT id_kamar, nomor_kamar, kelas_kamar, harga_sewa, status_kamar FROM kamar ORDER BY nomor_kamar")->fetchAll();
+$semuaKamar = $pdo->query("SELECT id_kamar, id_cabang, nomor_kamar, kelas_kamar, harga_sewa, status_kamar FROM kamar ORDER BY id_cabang, LENGTH(nomor_kamar), nomor_kamar")->fetchAll();
 $grup = [];
 foreach ($semuaKamar as $km) {
     $kdCab = a_cabang_kamar($km['nomor_kamar'], $km['id_cabang'] ?? null);

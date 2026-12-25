@@ -21,7 +21,7 @@ $notifikasi = [];
 // 1) Reservasi baru (menunggu_verifikasi, belum ada bukti bayar)
 foreach ($pdo->query(
     "SELECT p.id_pemesanan, p.tgl_pemesanan AS waktu, p.id_pemesanan_asal,
-            g.nama_lengkap, k.nomor_kamar, k.kelas_kamar
+            g.nama_lengkap, k.id_cabang, k.nomor_kamar, k.kelas_kamar
        FROM pemesanan p
        JOIN penghuni g ON g.id_penghuni = p.id_penghuni
        JOIN kamar    k ON k.id_kamar    = p.id_kamar
@@ -51,7 +51,7 @@ foreach ($pdo->query(
 // 2) Bukti pembayaran menunggu verifikasi
 foreach ($pdo->query(
     "SELECT p.id_pemesanan, b.tgl_bayar AS waktu, b.jml_bayar, b.jenis_bayar,
-            g.nama_lengkap, k.nomor_kamar
+            g.nama_lengkap, k.id_cabang, k.nomor_kamar
        FROM pembayaran b
        JOIN pemesanan p ON p.id_pemesanan = b.id_pemesanan
        JOIN penghuni  g ON g.id_penghuni  = p.id_penghuni
@@ -78,7 +78,7 @@ foreach ($pdo->query(
 // 3) Perpanjangan sewa yang sudah ada bukti bayar (menunggu_verifikasi + ada pembayaran menunggu + is perpanjangan)
 foreach ($pdo->query(
     "SELECT p.id_pemesanan, p.tgl_pemesanan AS waktu,
-            g.nama_lengkap, k.nomor_kamar, k.kelas_kamar
+            g.nama_lengkap, k.id_cabang, k.nomor_kamar, k.kelas_kamar
        FROM pemesanan p
        JOIN penghuni g ON g.id_penghuni = p.id_penghuni
        JOIN kamar    k ON k.id_kamar    = p.id_kamar
@@ -108,7 +108,7 @@ foreach ($pdo->query(
 // 4) Laporan kerusakan baru
 foreach ($pdo->query(
     "SELECT l.id_laporan, l.tgl_laporan AS waktu, l.deskripsi_laporan,
-            g.nama_lengkap, k.nomor_kamar
+            g.nama_lengkap, k.id_cabang, k.nomor_kamar
        FROM laporan_kerusakan l
        JOIN penghuni g ON g.id_penghuni = l.id_penghuni
        JOIN kamar    k ON k.id_kamar    = l.id_kamar
@@ -218,6 +218,7 @@ require_once __DIR__ . '/../../includes/header.php';
         <div class="notif-item<?= $n['baru'] ? ' is-unread' : '' ?>"
              data-jenis="<?= e($n['jenis']) ?>"
              data-baru="<?= $n['baru'] ? '1' : '0' ?>">
+            <span class="notif-unread-dot"<?= $n['baru'] ? ' aria-label="Belum dibaca"' : ' aria-hidden="true"' ?>></span>
             <span class="icon-box tone-<?= $j['tone'] ?>">
                 <?= a_ikon($j['ikon']) ?>
             </span>
@@ -234,9 +235,6 @@ require_once __DIR__ . '/../../includes/header.php';
                     <span class="badge-dot"></span>
                     <span class="badge-label"><?= e($j['label']) ?></span>
                 </span>
-                <?php if ($n['baru']): ?>
-                <span class="notif-unread-dot" aria-label="Belum dibaca"></span>
-                <?php endif; ?>
             </div>
             <a href="<?= e($n['link']) ?>" class="btn btn-secondary btn-sm notif-aksi">Lihat</a>
         </div>
@@ -251,33 +249,5 @@ require_once __DIR__ . '/../../includes/header.php';
         Notifikasi muncul otomatis dari data terbaru. Klik <strong>Lihat</strong> untuk membuka detail.
     </p>
 </div>
-
-<script>
-(function () {
-    const filter  = document.getElementById('notif-filter');
-    const list    = document.getElementById('notif-list');
-    const kosong  = document.getElementById('notif-kosong');
-    const items   = Array.from(list.querySelectorAll('.notif-item'));
-
-    filter.addEventListener('click', function (e) {
-        const btn = e.target.closest('[data-filter]');
-        if (!btn) return;
-
-        filter.querySelectorAll('.chip').forEach(c => c.classList.remove('is-active'));
-        btn.classList.add('is-active');
-
-        const val = btn.dataset.filter;
-        let tampil = 0;
-        items.forEach(function (item) {
-            const cocok = val === 'semua'
-                || (val === 'baru' && item.dataset.baru === '1')
-                || item.dataset.jenis === val;
-            item.style.display = cocok ? '' : 'none';
-            if (cocok) tampil++;
-        });
-        kosong.hidden = tampil > 0;
-    });
-})();
-</script>
 
 <?php require_once __DIR__ . '/../../includes/footer.php'; ?>

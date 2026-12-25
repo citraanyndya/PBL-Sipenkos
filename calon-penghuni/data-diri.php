@@ -47,7 +47,7 @@ $daftarPill = [
     'ditolak'  => ['Ditolak, perlu diperbaiki', 'dd-ditolak'],
 ];
 $pill     = $daftarPill[$statusKtp] ?? ['Belum diisi', ''];
-$aksiForm = '../calon-penghuni/proses_data_diri.php';
+$aksiForm = '../calon-penghuni/proses-data-diri.php';
 
 // Render halaman
 fe_awal_calon($pdo, 'Data Diri', ['data-diri'], 'kamar');
